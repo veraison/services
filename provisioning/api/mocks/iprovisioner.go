@@ -79,17 +79,17 @@ func (mr *MockIProvisionerMockRecorder) SetEndorsementsState(tenantID, data, set
 }
 
 // SubmitEndorsements mocks base method.
-func (m *MockIProvisioner) SubmitEndorsements(tenantID string, data []byte, mt string) error {
+func (m *MockIProvisioner) SubmitEndorsements(tenantID string, data []byte, mt string, setActive bool) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "SubmitEndorsements", tenantID, data, mt)
+	ret := m.ctrl.Call(m, "SubmitEndorsements", tenantID, data, mt, setActive)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // SubmitEndorsements indicates an expected call of SubmitEndorsements.
-func (mr *MockIProvisionerMockRecorder) SubmitEndorsements(tenantID, data, mt interface{}) *gomock.Call {
+func (mr *MockIProvisionerMockRecorder) SubmitEndorsements(tenantID, data, mt, setActive interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SubmitEndorsements", reflect.TypeOf((*MockIProvisioner)(nil).SubmitEndorsements), tenantID, data, mt)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SubmitEndorsements", reflect.TypeOf((*MockIProvisioner)(nil).SubmitEndorsements), tenantID, data, mt, setActive)
 }
 
 // SupportedMediaTypes mocks base method.

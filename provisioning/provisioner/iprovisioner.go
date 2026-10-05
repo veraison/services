@@ -8,6 +8,6 @@ type IProvisioner interface {
 	GetVTSState() (*proto.ServiceState, error)
 	IsSupportedMediaType(mt string) (bool, error)
 	SupportedMediaTypes() ([]string, error)
-	SubmitEndorsements(tenantID string, data []byte, mt string) error
+	SubmitEndorsements(tenantID string, data []byte, mt string, setActive bool) error
 	SetEndorsementsState(tenantID string, data []byte, setActive bool) error
 }

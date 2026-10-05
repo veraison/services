@@ -9,6 +9,7 @@ provisioning:
   cert: ${VERAISON_CERTS_DIR}/provisioning.crt
   cert-key: ${VERAISON_CERTS_DIR}/provisioning.key
   max-payload-size: 1MB
+  activate-on-submit: true
 verification:
   listen-addr: 0.0.0.0:${VERIFICATION_PORT}
   protocol: https

@@ -1,4 +1,4 @@
-// Copyright 2023 Contributors to the Veraison project.
+// Copyright 2023-2026 Contributors to the Veraison project.
 // SPDX-License-Identifier: Apache-2.0
 package capability
 
@@ -11,12 +11,13 @@ const (
 )
 
 type WellKnownInfo struct {
-	PublicKey    jwk.Key           `json:"ear-verification-key,omitempty"`
-	MediaTypes   []string          `json:"media-types,omitempty"`
-	Schemes      []string          `json:"attestation-schemes,omitempty"`
-	Version      string            `json:"version"`
-	ServiceState string            `json:"service-state"`
-	ApiEndpoints map[string]string `json:"api-endpoints"`
+	PublicKey        jwk.Key           `json:"ear-verification-key,omitempty"`
+	MediaTypes       []string          `json:"media-types,omitempty"`
+	Schemes          []string          `json:"attestation-schemes,omitempty"`
+	Version          string            `json:"version"`
+	ServiceState     string            `json:"service-state"`
+	ApiEndpoints     map[string]string `json:"api-endpoints"`
+	ActivateOnSubmit *bool             `json:"activate-on-submit,omitempty"`
 }
 
 var ssTrans = map[string]string{
@@ -42,15 +43,17 @@ func NewWellKnownInfoObj(
 	version string,
 	serviceState string,
 	endpoints map[string]string,
+	activateOnSubmit *bool,
 ) (*WellKnownInfo, error) {
 	// MUST be kept in sync with proto/state.proto
 	obj := &WellKnownInfo{
-		PublicKey:    key,
-		MediaTypes:   mediaTypes,
-		Schemes:      schemes,
-		Version:      version,
-		ServiceState: ServiceStateToAPI(serviceState),
-		ApiEndpoints: endpoints,
+		PublicKey:        key,
+		MediaTypes:       mediaTypes,
+		Schemes:          schemes,
+		Version:          version,
+		ServiceState:     ServiceStateToAPI(serviceState),
+		ApiEndpoints:     endpoints,
+		ActivateOnSubmit: activateOnSubmit,
 	}
 
 	return obj, nil

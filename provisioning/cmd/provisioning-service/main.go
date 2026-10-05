@@ -25,12 +25,13 @@ var (
 )
 
 type cfg struct {
-	ListenAddr      string `mapstructure:"listen-addr" valid:"dialstring"`
-	Protocol        string `mapstructure:"protocol" valid:"in(http|https)"`
-	Cert            string `mapstructure:"cert" config:"zerodefault"`
-	CertKey         string `mapstructure:"cert-key" config:"zerodefault"`
-	DiscoveryMaxAge string `mapstructure:"discovery-max-age" config:"zerodefault"`
-	MaxPayloadSize  string `mapstructure:"max-payload-size"`
+	ListenAddr       string `mapstructure:"listen-addr" valid:"dialstring"`
+	Protocol         string `mapstructure:"protocol" valid:"in(http|https)"`
+	Cert             string `mapstructure:"cert" config:"zerodefault"`
+	CertKey          string `mapstructure:"cert-key" config:"zerodefault"`
+	DiscoveryMaxAge  string `mapstructure:"discovery-max-age" config:"zerodefault"`
+	MaxPayloadSize   string `mapstructure:"max-payload-size"`
+	ActivateOnSubmit bool   `mapstructure:"activate-on-submit"`
 }
 
 func (o cfg) Validate() error {
@@ -55,9 +56,10 @@ func main() {
 	}
 
 	cfg := cfg{
-		ListenAddr:     DefaultListenAddr,
-		Protocol:       "https",
-		MaxPayloadSize: "1MB",
+		ListenAddr:       DefaultListenAddr,
+		Protocol:         "https",
+		MaxPayloadSize:   "1MB",
+		ActivateOnSubmit: true,
 	}
 
 	subs, err := config.GetSubs(v, "provisioning", "vts", "*logging", "*auth")
@@ -82,6 +84,8 @@ func main() {
 	if err != nil {
 		log.Fatalf("Could not parse max-payload-size: %v", err)
 	}
+
+	log.Infof("activate endorsements on submission: %v", cfg.ActivateOnSubmit)
 
 	log.Info("initializing VTS client")
 	vtsClient := vtsclient.NewGRPC()
@@ -118,7 +122,7 @@ func main() {
 		}
 	}()
 
-	apiHandler := api.NewHandler(provisionerObj, log.Named("api"), cfg.DiscoveryMaxAge, maxPayloadSize)
+	apiHandler := api.NewHandler(provisionerObj, log.Named("api"), cfg.DiscoveryMaxAge, maxPayloadSize, cfg.ActivateOnSubmit)
 
 	if cfg.Protocol == "https" {
 		go apiServerTLS(apiHandler, authorizer, cfg.ListenAddr, cfg.Cert, cfg.CertKey)

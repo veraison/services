@@ -9,6 +9,7 @@ provisioning:
   cert: /opt/veraison/provisioning.crt
   cert-key: /opt/veraison/provisioning.key
   max-payload-size: 1MB
+  activate-on-submit: true
 verification:
   listen-addr: 0.0.0.0:${VERIFICATION_PORT}
   protocol: https

@@ -266,6 +266,7 @@ func (o Handler) GetManagementWellKnownInfo(c *gin.Context) {
 		config.Version,
 		"SERVICE_STATUS_READY",
 		publicApiMap,
+		nil, // activate-on-submit (only for the provisioning service)
 	)
 
 	if err != nil {

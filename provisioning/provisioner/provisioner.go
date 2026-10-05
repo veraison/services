@@ -61,8 +61,8 @@ func (p *Provisioner) SupportedMediaTypes() ([]string, error) {
 	return mts.GetMediaTypes(), nil
 }
 
-func (p *Provisioner) SubmitEndorsements(tenantID string, data []byte, mt string) error {
-	sReq := &proto.SubmitEndorsementsRequest{MediaType: mt, Data: data}
+func (p *Provisioner) SubmitEndorsements(tenantID string, data []byte, mt string, setActive bool) error {
+	sReq := &proto.SubmitEndorsementsRequest{MediaType: mt, Data: data, SetActive: setActive}
 	sRes, err := p.VTSClient.SubmitEndorsements(context.Background(), sReq)
 	if err != nil {
 		return fmt.Errorf("submit endorsements failed: %w", err)
