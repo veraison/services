@@ -55,12 +55,12 @@ linters:
       - goconst
       - gosec
       - lll
+    - path: plugins/scheme/nvidia/nvat_bindings\.go
+      linters:
+      - lll
     generated: lax
     paths:
     - third_party$
-    - builtin$
-    - examples$
-    - scheme/nvidia/nvat_bindings.go
 formatters:
   enable:
   - goimports
@@ -68,8 +68,9 @@ formatters:
     generated: lax
     paths:
     - third_party$
-    - builtin$
-    - examples$
+    - mock_.*.go
+    - plugins/scheme/nvidia/nvat_bindings\.go
+    - _test\.go
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0

@@ -1,0 +1,1 @@
+A new attestation scheme is defined by implementing [Implementation](interfaces.go) and providing a scheme [Descriptor](descriptor.go). These can then be registered as a plugin and/or added to the builtin loader (see [plugin documentation](/pkg/plugin/README.md).

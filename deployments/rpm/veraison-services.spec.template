@@ -88,13 +88,12 @@ cp -a $DEPLOYMENT_DEST/* %{buildroot}/
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/evcli
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/pocli
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/veraison
-%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/amd-kds-coserv.plugin
-%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/arm-cca.plugin
-%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/nvidia-coserv.plugin
-%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/psa.plugin
-%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/sevsnp.plugin
-%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/riot.plugin
-%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/tpm-enacttrust.plugin
+%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/store-amd-kds-coserv.plugin
+%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/scheme-arm-cca.plugin
+%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/store-nvidia-coserv.plugin
+%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/scheme-psa-iot.plugin
+%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/scheme-sevsnp.plugin
+%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/scheme-tpm-enacttrust.plugin
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/management-service
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/provisioning-service
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/verification-service
@@ -103,9 +102,8 @@ cp -a $DEPLOYMENT_DEST/* %{buildroot}/
 %config(noreplace) %{_sysconfdir}/%{name}/config/evcli/config.yaml
 %config(noreplace) %{_sysconfdir}/%{name}/config/pocli/config.yaml
 %config(noreplace) %{_sysconfdir}/%{name}/config/services/config.yaml
-%{_datarootdir}/%{name}/stores/en-store.sql
+%{_datarootdir}/%{name}/stores/store.sql
 %{_datarootdir}/%{name}/stores/po-store.sql
-%{_datarootdir}/%{name}/stores/ta-store.sql
 %{_unitdir}/veraison-management.service
 %{_unitdir}/veraison-provisioning.service
 %{_unitdir}/veraison-verification.service
