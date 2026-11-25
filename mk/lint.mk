@@ -5,13 +5,13 @@
 TOPDIR ?= $(CURDIR)
 
 GOLINT_VERSION = v2.14.0
-GOLINT = $(TOPDIR)/tools-bin/$(GOLINT_VERSION)/golangci-lint
+GOLINT = $(TOPDIR)/tools-bin/golangci-lint/$(GOLINT_VERSION)/golangci-lint
 GOLINT_ARGS ?= run
 GOMODS ?= .
 
 .PHONY: lint lint-hook-pre
 lint: $(GOLINT) lint-hook-pre
-	set -e; for mod in $(GOMODS); do (cd $$mod && $(GOLINT) $(GOLINT_ARGS)); done
+	$(GOLINT) $(GOLINT_ARGS) $(GOMODS)
 
 # projects add prerequisites
 lint-hook-pre:
