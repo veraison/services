@@ -29,7 +29,8 @@ var (
 		Status:        2,
 		ServerVersion: "3.2",
 	}
-	maxPayloadSize = int64(99999)
+	maxPayloadSize   = int64(99999)
+	activateOnSubmit = true
 )
 
 func TestHandler_Submit_UnsupportedAccept(t *testing.T) {
@@ -77,7 +78,7 @@ func TestHandler_Submit_UnsupportedMediaType(t *testing.T) {
 		SupportedMediaTypes().
 		Return(supportedMediaTypes, nil)
 
-	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize, activateOnSubmit)
 
 	expectedCode := http.StatusUnsupportedMediaType
 	expectedType := "application/problem+json"
@@ -120,7 +121,7 @@ func TestHandler_Submit_NoBody(t *testing.T) {
 		).
 		Return(true, nil)
 
-	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize, activateOnSubmit)
 
 	expectedCode := http.StatusBadRequest
 	expectedType := "application/problem+json"
@@ -166,11 +167,11 @@ func TestHandler_Submit_DecodeFailure(t *testing.T) {
 		Return(true, nil)
 	dm.EXPECT().
 		SubmitEndorsements(
-			tenantID, endo, gomock.Eq(mediaType),
+			tenantID, endo, gomock.Eq(mediaType), activateOnSubmit,
 		).
 		Return(errors.New(handlerError))
 
-	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize, activateOnSubmit)
 
 	expectedCode := http.StatusOK
 	expectedType := ProvisioningSessionMediaType
@@ -206,7 +207,7 @@ func TestHandler_Submit_ok(t *testing.T) {
 	expectedType := ProvisioningSessionMediaType
 	expectedStatus := "success"
 	dm := mock_deps.NewMockIProvisioner(ctrl)
-	h := NewHandler(dm, log.Named("api"), "1h", maxPayloadSize)
+	h := NewHandler(dm, log.Named("api"), "1h", maxPayloadSize, activateOnSubmit)
 
 	w := httptest.NewRecorder()
 	g, _ := gin.CreateTestContext(w)
@@ -218,7 +219,7 @@ func TestHandler_Submit_ok(t *testing.T) {
 		Return(true, nil)
 	dm.EXPECT().
 		SubmitEndorsements(
-			tenantID, endo, gomock.Eq(mediaType),
+			tenantID, endo, gomock.Eq(mediaType), activateOnSubmit,
 		).
 		Return(nil)
 	g.Request, _ = http.NewRequest(http.MethodPost, "/", bytes.NewReader(endo))
@@ -236,6 +237,84 @@ func TestHandler_Submit_ok(t *testing.T) {
 	assert.Equal(t, expectedStatus, body.Status)
 }
 
+func TestHandler_Submit_ActivateQueryParam_ok(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mediaType := "application/good+json"
+	endo := []byte("some data")
+	expectedCode := http.StatusOK
+	expectedType := ProvisioningSessionMediaType
+	expectedStatus := "success"
+
+	dm := mock_deps.NewMockIProvisioner(ctrl)
+	h := NewHandler(dm, log.Named("api"), "1h", maxPayloadSize, true) // configured activate-on-submit = true
+
+	w := httptest.NewRecorder()
+	g, _ := gin.CreateTestContext(w)
+
+	dm.EXPECT().
+		IsSupportedMediaType(mediaType).
+		Return(true, nil)
+	dm.EXPECT().
+		SubmitEndorsements(tenantID, endo, mediaType, false). // requested activate-on-submit = false
+		Return(nil)
+
+	g.Request, _ = http.NewRequest(http.MethodPost, "/?activate=false", bytes.NewReader(endo))
+	g.Request.Header.Add("Content-Type", mediaType)
+	g.Request.Header.Add("Accept", ProvisioningSessionMediaType)
+
+	h.Submit(g)
+
+	var body ProvisioningSession
+	_ = json.Unmarshal(w.Body.Bytes(), &body)
+
+	assert.Equal(t, expectedCode, w.Code)
+	assert.Equal(t, expectedType, w.Result().Header.Get("Content-Type"))
+	assert.Nil(t, body.FailureReason)
+	assert.Equal(t, expectedStatus, body.Status)
+}
+
+func TestHandler_Submit_ActivateQueryParam_invalid(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mediaType := "application/good+json"
+	endo := []byte("some data")
+	expectedCode := http.StatusBadRequest
+	expectedType := "application/problem+json"
+	expectedBody := problems.DefaultProblem{
+		Type:   "about:blank",
+		Title:  "Bad Request",
+		Status: http.StatusBadRequest,
+		Detail: "query parameter `activate` must be a boolean",
+	}
+	dm := mock_deps.NewMockIProvisioner(ctrl)
+	h := NewHandler(dm, log.Named("api"), "1h", maxPayloadSize, activateOnSubmit)
+
+	w := httptest.NewRecorder()
+	g, _ := gin.CreateTestContext(w)
+
+	dm.EXPECT().
+		IsSupportedMediaType(
+			gomock.Eq(mediaType),
+		).
+		Return(true, nil)
+
+	g.Request, _ = http.NewRequest(http.MethodPost, "/?activate=invalid", bytes.NewReader(endo))
+	g.Request.Header.Add("Content-Type", mediaType)
+	g.Request.Header.Add("Accept", ProvisioningSessionMediaType)
+
+	h.Submit(g)
+
+	var body problems.DefaultProblem
+	_ = json.Unmarshal(w.Body.Bytes(), &body)
+
+	assert.Equal(t, expectedCode, w.Code)
+	assert.Equal(t, expectedType, w.Result().Header.Get("Content-Type"))
+	assert.Equal(t, expectedBody, body)
+}
+
 func TestHandler_GetWellKnownProvisioningInfo_ok(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
@@ -251,15 +330,16 @@ func TestHandler_GetWellKnownProvisioningInfo_ok(t *testing.T) {
 		GetVTSState().
 		Return(&testGoodServiceState, nil)
 
-	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize, activateOnSubmit)
 
 	expectedCode := http.StatusOK
 	expectedType := capability.WellKnownMediaType
 	expectedBody := capability.WellKnownInfo{
-		MediaTypes:   supportedMediaTypes,
-		Version:      testGoodServiceState.ServerVersion,
-		ServiceState: capability.ServiceStateToAPI(testGoodServiceState.Status.String()),
-		ApiEndpoints: publicApiMap,
+		MediaTypes:       supportedMediaTypes,
+		Version:          testGoodServiceState.ServerVersion,
+		ServiceState:     capability.ServiceStateToAPI(testGoodServiceState.Status.String()),
+		ApiEndpoints:     publicApiMap,
+		ActivateOnSubmit: &activateOnSubmit,
 	}
 
 	w := httptest.NewRecorder()
@@ -293,14 +373,15 @@ func TestHandler_GetWellKnownProvisioningInfo_GetRegisteredMediaTypes_empty(t *t
 		GetVTSState().
 		Return(&testGoodServiceState, nil)
 
-	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize, activateOnSubmit)
 
 	expectedCode := http.StatusOK
 	expectedType := capability.WellKnownMediaType
 	expectedBody := capability.WellKnownInfo{
-		Version:      testGoodServiceState.ServerVersion,
-		ServiceState: capability.ServiceStateToAPI(testGoodServiceState.Status.String()),
-		ApiEndpoints: publicApiMap,
+		Version:          testGoodServiceState.ServerVersion,
+		ServiceState:     capability.ServiceStateToAPI(testGoodServiceState.Status.String()),
+		ApiEndpoints:     publicApiMap,
+		ActivateOnSubmit: &activateOnSubmit,
 	}
 
 	w := httptest.NewRecorder()
@@ -334,7 +415,7 @@ func TestHandler_GetWellKnownProvisioningInfo_GetServiceState_fail(t *testing.T)
 		GetVTSState().
 		Return(nil, errors.New("blah"))
 
-	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize, activateOnSubmit)
 
 	expectedCode := http.StatusInternalServerError
 	expectedType := "application/problem+json"
@@ -401,7 +482,7 @@ func TestHandler_Submit_payload_too_large(t *testing.T) {
 	}
 
 	dm := mock_deps.NewMockIProvisioner(ctrl)
-	h := NewHandler(dm, log.Named("api"), "1h", 1)
+	h := NewHandler(dm, log.Named("api"), "1h", 1, activateOnSubmit)
 
 	w := httptest.NewRecorder()
 	g, _ := gin.CreateTestContext(w)
@@ -430,7 +511,7 @@ func TestHandler_SetActive_UnsupportedMediaType(t *testing.T) {
 	defer ctrl.Finish()
 
 	dm := mock_deps.NewMockIProvisioner(ctrl)
-	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize, activateOnSubmit)
 
 	mediaType := "application/unsupported+json"
 
@@ -462,7 +543,7 @@ func TestHandler_SetActive_NoBody(t *testing.T) {
 	defer ctrl.Finish()
 
 	dm := mock_deps.NewMockIProvisioner(ctrl)
-	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize, activateOnSubmit)
 
 	expectedCode := http.StatusBadRequest
 	expectedType := "application/concise-problem-details+cbor"
@@ -502,7 +583,7 @@ func TestHandler_SetActive_ProvisionerFailure(t *testing.T) {
 		).
 		Return(errors.New(handlerError))
 
-	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize, activateOnSubmit)
 
 	expectedCode := http.StatusBadRequest
 	expectedType := "application/concise-problem-details+cbor"
@@ -541,7 +622,7 @@ func TestHandler_SetActive_ok(t *testing.T) {
 		).
 		Return(nil)
 
-	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), "1h", maxPayloadSize, activateOnSubmit)
 
 	expectedCode := http.StatusNoContent
 

@@ -18,6 +18,7 @@ message Evidence {
 message SubmitEndorsementsRequest {
   string media_type = 1;
   bytes data = 2;
+  bool set_active = 3;
 }
 
 message SubmitEndorsementsResponse {

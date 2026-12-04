@@ -230,7 +230,7 @@ func (o *GRPC) SubmitEndorsements(
 	ctx context.Context,
 	req *proto.SubmitEndorsementsRequest,
 ) (*proto.SubmitEndorsementsResponse, error) {
-	o.logger.Debugw("SubmitEndorsements", "media-type", req.MediaType)
+	o.logger.Debugw("SubmitEndorsements", "media-type", req.MediaType, "set-active", req.SetActive)
 
 	mt, mtParams, err := mime.ParseMediaType(req.MediaType)
 	if err != nil {
@@ -284,7 +284,7 @@ func (o *GRPC) SubmitEndorsements(
 		return submitEndorsementErrorResponse(resp.Error()), nil
 	}
 	label := fmt.Sprintf("%s/%s", DummyTenantID, handlerPlugin.GetAttestationScheme())
-	if err := o.endorsementStore.AddCorimBytes(req.Data, label, true); err != nil {
+	if err := o.endorsementStore.AddCorimBytes(req.Data, label, req.SetActive); err != nil {
 		return submitEndorsementErrorResponse(err), nil
 	}
 

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -32,9 +33,10 @@ type IHandler interface {
 type Handler struct {
 	Provisioner provisioner.IProvisioner
 
-	WkCacheMaxAge  time.Duration
-	MaxPayloadSize int64
-	logger         *zap.SugaredLogger
+	WkCacheMaxAge    time.Duration
+	MaxPayloadSize   int64
+	ActivateOnSubmit bool
+	logger           *zap.SugaredLogger
 }
 
 func NewHandler(
@@ -42,12 +44,14 @@ func NewHandler(
 	logger *zap.SugaredLogger,
 	wkCacheMaxAge string,
 	maxPayloadSize int64,
+	activateOnSubmit bool,
 ) IHandler {
 	return &Handler{
-		Provisioner:    p,
-		logger:         logger,
-		WkCacheMaxAge:  capability.ParseCacheMaxAge(wkCacheMaxAge, defaultCacheMaxAge, logger),
-		MaxPayloadSize: maxPayloadSize,
+		Provisioner:      p,
+		logger:           logger,
+		WkCacheMaxAge:    capability.ParseCacheMaxAge(wkCacheMaxAge, defaultCacheMaxAge, logger),
+		MaxPayloadSize:   maxPayloadSize,
+		ActivateOnSubmit: activateOnSubmit,
 	}
 }
 
@@ -125,7 +129,22 @@ func (o *Handler) Submit(c *gin.Context) {
 		return
 	}
 
-	err = o.Provisioner.SubmitEndorsements(tenantID, payload, mediaType)
+	setActive := o.ActivateOnSubmit
+	// read `activate` query parameter if it's present
+	if val, ok := c.GetQuery("activate"); ok {
+		parsedQuery, err := strconv.ParseBool(val)
+		if err != nil {
+			ReportProblem(c,
+				http.StatusBadRequest,
+				"query parameter `activate` must be a boolean",
+			)
+			return
+		}
+
+		setActive = parsedQuery
+	}
+
+	err = o.Provisioner.SubmitEndorsements(tenantID, payload, mediaType, setActive)
 	if err != nil {
 		o.logger.Errorw("submit endorsement failed", "error", err)
 
@@ -286,8 +305,11 @@ func (o *Handler) GetWellKnownProvisioningInfo(c *gin.Context) {
 	// Get provisioning server API endpoints
 	endpoints := getProvisioningEndpoints()
 
+	// Get activate-on-submit policy info
+	activateOnSubmit := o.ActivateOnSubmit
+
 	// Get final object with well known information
-	obj, err := capability.NewWellKnownInfoObj(nil, mediaTypes, nil, version, state, endpoints)
+	obj, err := capability.NewWellKnownInfoObj(nil, mediaTypes, nil, version, state, endpoints, &activateOnSubmit)
 	if err != nil {
 		ReportProblem(c,
 			http.StatusInternalServerError,
