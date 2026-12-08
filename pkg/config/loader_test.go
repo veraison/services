@@ -257,3 +257,44 @@ func Test_Loader_load_from_viper_env_ok(t *testing.T) {
 	assert.Equal(t, "Intergalactic Delivery Boy", fry.Occupation)
 	assert.Equal(t, 1025, fry.Age)
 }
+
+type squashBase struct {
+	Host string `mapstructure:"host"`
+	Port int    `mapstructure:"port"`
+	Flag bool   `mapstructure:"flag" config:"zerodefault"`
+}
+
+type squashDerived struct {
+	squashBase `mapstructure:",squash"`
+
+	Extra bool `mapstructure:"extra" config:"zerodefault"`
+}
+
+func Test_Loader_squash_defaults_and_override(t *testing.T) {
+	dest := squashDerived{squashBase: squashBase{Host: "localhost", Port: 80}}
+
+	err := NewLoader(&dest).LoadFromMap(map[string]any{"port": 8443, "extra": true})
+	require.NoError(t, err)
+
+	assert.Equal(t, "localhost", dest.Host) // default from embedded struct is kept
+	assert.Equal(t, 8443, dest.Port)        // overridden
+	assert.True(t, dest.Extra)
+	assert.False(t, dest.Flag) // zerodefault field of embedded struct
+}
+
+func Test_Loader_squash_unknown_key_rejected(t *testing.T) {
+	dest := squashDerived{squashBase: squashBase{Host: "localhost", Port: 80}}
+
+	err := NewLoader(&dest).LoadFromMap(map[string]any{"bogus": 1})
+	assert.ErrorContains(t, err, "bogus")
+}
+
+func Test_Loader_squash_embedded_all_zero(t *testing.T) {
+	dest := squashDerived{}
+
+	err := NewNonExclusiveLoader(&dest).LoadFromMap(map[string]any{
+		"host": "h", "port": 1,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "h", dest.Host)
+}

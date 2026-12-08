@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func Test_TTLCache_SetGetDelOK(t *testing.T) {
@@ -53,4 +54,24 @@ func Test_TTLCache_Eviction(t *testing.T) {
 	// check that the previously Set session is gone
 	_, err = sm.GetSession(testUUID, testTenant)
 	assert.EqualError(t, err, expectedErr)
+}
+
+// Reading a session must not extend its lifetime.
+func Test_TTLCache_GetDoesNotExtendTTL(t *testing.T) {
+	ttl := 300 * time.Millisecond
+
+	sm := TTLCache{}
+	require.NoError(t, sm.Init(nil))
+	defer sm.Close()
+
+	require.NoError(t, sm.SetSession(testUUID, testTenant, testSession, ttl))
+
+	deadline := time.Now().Add(2 * ttl)
+	for time.Now().Before(deadline) {
+		_, _ = sm.GetSession(testUUID, testTenant)
+		time.Sleep(ttl / 10)
+	}
+
+	_, err := sm.GetSession(testUUID, testTenant)
+	assert.Error(t, err, "session still present after TTL despite no re-store")
 }

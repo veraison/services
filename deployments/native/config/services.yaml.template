@@ -15,6 +15,9 @@ verification:
   cert: ${VERAISON_CERTS_DIR}/verification.crt
   cert-key: ${VERAISON_CERTS_DIR}/verification.key
   max-payload-size: 1MB
+  # Whether clients may specify their own nonce on newSession; set via
+  # ALLOW_CLIENT_NONCE in deployment.cfg (default: false).
+  allow-client-nonce: ${ALLOW_CLIENT_NONCE}
 management:
   listen-addr: 0.0.0.0:${MANAGEMENT_PORT}
   protocol: https

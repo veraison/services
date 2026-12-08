@@ -127,7 +127,10 @@ func (o Loader) LoadFromViper(source *viper.Viper) error {
 }
 
 func (o Loader) mapFromStruct(s any) (map[string]any, error) {
-	val := reflect.Indirect(reflect.ValueOf(s))
+	return o.mapFromValue(reflect.Indirect(reflect.ValueOf(s)))
+}
+
+func (o Loader) mapFromValue(val reflect.Value) (map[string]any, error) {
 	typ := val.Type()
 
 	if val.Kind() != reflect.Struct {
@@ -143,6 +146,24 @@ func (o Loader) mapFromStruct(s any) (map[string]any, error) {
 	for i := 0; i < typ.NumField(); i++ {
 		field := typ.Field(i)
 		fieldVal := val.Field(i)
+
+		// An embedded struct tagged ",squash" has the fields inlined into
+		// the parent by the decoder, so its defaults must be inlined too.
+		// This must be checked before the zero-value test below, beacause
+		// the embedded struct may be zero overall but have fields that
+		// are "zerodefault".
+		if fieldVal.Kind() == reflect.Struct && hasTagOption(field.Tag.Get(o.config.TagName), "squash") {
+			inlined, err := o.mapFromValue(fieldVal)
+			if err != nil {
+				return nil, err
+			}
+
+			for k, v := range inlined {
+				result[k] = v
+			}
+
+			continue
+		}
 
 		// Treat Zero values as unset, unless "zerodefault" is set for the "config" tag.
 		if fieldVal.IsZero() {
@@ -180,4 +201,17 @@ func (o Loader) mapFromStruct(s any) (map[string]any, error) {
 	}
 
 	return result, nil
+}
+
+// hasTagOption returns true if the (comma-separated) options that follow the name
+// in a struct tag value include the specified opt.
+func hasTagOption(tag, opt string) bool {
+	_, opts, _ := strings.Cut(tag, ",")
+	for _, o := range strings.Split(opts, ",") {
+		if o == opt {
+			return true
+		}
+	}
+
+	return false
 }

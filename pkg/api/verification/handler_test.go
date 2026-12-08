@@ -21,6 +21,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/google/uuid"
 	"github.com/moogar0880/problems"
+	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/veraison/cmw"
@@ -50,7 +51,7 @@ var (
 	testSession                   = `{
 	"status": "waiting",
 	"nonce": "mVubqtg3Wa5GSrx3L_2B99cQU2bMQFVYUI9aTmDYi64",
-	"expiry": "2022-07-13T13:50:24.520525+01:00",
+	"expiry": "2099-07-13T13:50:24.520525+01:00",
 	"accept": [
 		"application/eat_cwt;profile=\"http://arm.com/psa/2.0.0\"",
 		"application/eat_cwt;profile=\"PSA_IOT_PROFILE_1\"",
@@ -66,7 +67,7 @@ var (
 	testProcessingSession = `{
 	"status": "processing",
 	"nonce": "mVubqtg3Wa5GSrx3L_2B99cQU2bMQFVYUI9aTmDYi64",
-	"expiry": "2022-07-13T13:50:24.520525+01:00",
+	"expiry": "2099-07-13T13:50:24.520525+01:00",
 	"accept": [
 		"application/eat_cwt;profile=\"http://arm.com/psa/2.0.0\"",
 		"application/eat_cwt;profile=\"PSA_IOT_PROFILE_1\"",
@@ -80,7 +81,7 @@ var (
 	testCompleteSession = `{
 	"status": "complete",
 	"nonce": "mVubqtg3Wa5GSrx3L_2B99cQU2bMQFVYUI9aTmDYi64",
-	"expiry": "2022-07-13T13:50:24.520525+01:00",
+	"expiry": "2099-07-13T13:50:24.520525+01:00",
 	"accept": [
 		"application/eat_cwt;profile=\"http://arm.com/psa/2.0.0\"",
 		"application/eat_cwt;profile=\"PSA_IOT_PROFILE_1\"",
@@ -162,7 +163,7 @@ func TestHandler_NewChallengeResponse_UnsupportedAccept(t *testing.T) {
 }
 
 func testHandler_NewChallengeResponse_BadNonce(t *testing.T, queryParams url.Values, expectedErr string) {
-	h := &Handler{logger: log.Named("test")}
+	h := &Handler{logger: log.Named("test"), AllowClientNonce: true}
 
 	expectedCode := http.StatusBadRequest
 	expectedType := "application/problem+json"
@@ -280,7 +281,7 @@ func TestHandler_NewChallengeResponse_NonceParameter(t *testing.T) {
 		SupportedMediaTypes().
 		Return(testSupportedMediaTypes, nil)
 
-	h := NewHandler(sm, v, time.Hour, maxPayloadSize)
+	h := NewHandler(sm, v, time.Hour, maxPayloadSize, WithAllowClientNonce(true))
 
 	expectedCode := http.StatusCreated
 	expectedType := ChallengeResponseSessionMediaType
@@ -1244,4 +1245,152 @@ func TestHandler_SubmitEvidence_payload_too_large(t *testing.T) {
 	assert.Equal(t, expectedCode, w.Code)
 	assert.Equal(t, expectedType, w.Result().Header.Get("Content-Type"))
 	assert.Equal(t, expectedBody, body)
+}
+
+func expiredSession(t *testing.T) []byte {
+	t.Helper()
+
+	sess := session.Session{
+		Status: session.StatusWaiting,
+		Nonce:  testNonce,
+		Expiry: time.Now().Add(-time.Second),
+		Accept: testSupportedMediaTypes,
+	}
+
+	b, err := json.Marshal(&sess)
+	require.NoError(t, err)
+
+	return b
+}
+
+func TestHandler_SubmitEvidence_session_expired(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	pathOK := path.Join(testSessionBaseURL, testUUIDString)
+
+	sm := NewMockIManager(ctrl)
+	sm.EXPECT().
+		GetSession(testUUID, tenantID).
+		Return(expiredSession(t), nil)
+
+	v := NewMockIVerifier(ctrl)
+	v.EXPECT().
+		IsSupportedMediaType(testSupportedMediaTypeA).
+		Return(true, nil)
+
+	h := NewHandler(sm, v, time.Hour, maxPayloadSize)
+
+	w := httptest.NewRecorder()
+
+	req, _ := http.NewRequest(http.MethodPost, pathOK, strings.NewReader(testJSONBody))
+	req.Header.Set("Accept", ChallengeResponseSessionMediaType)
+	req.Header.Set("Content-Type", testSupportedMediaTypeA)
+
+	SetupRouter(gin.Default(), h).ServeHTTP(w, req)
+
+	var body problems.DefaultProblem
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
+
+	assert.Equal(t, http.StatusGone, w.Code)
+	assert.Equal(t, "application/problem+json", w.Result().Header.Get("Content-Type"))
+	assert.Equal(t, "session has expired", body.Detail)
+}
+
+// Regression test for GHSA-5v3v-8p4g-vg5x: keeping a session alive in the
+// session store (by submitting garbage, or by reading it) must not extend the
+// lifetime of its nonce.
+func TestHandler_SubmitEvidence_nonce_not_kept_alive(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	origTTL := ConfigSessionTTL
+	ConfigSessionTTL = 400 * time.Millisecond
+	defer func() { ConfigSessionTTL = origTTL }()
+
+	sm := &session.TTLCache{}
+	require.NoError(t, sm.Init(viper.New()))
+	defer sm.Close()
+
+	v := NewMockIVerifier(ctrl)
+	v.EXPECT().IsSupportedMediaType(testSupportedMediaTypeA).Return(true, nil).AnyTimes()
+	v.EXPECT().SupportedMediaTypes().Return(testSupportedMediaTypes, nil).AnyTimes()
+	// The "good" evidence is accepted once, while the session is still valid.
+	// Keep-alive attempts return an error from the verifier (which, before the
+	// fix, refreshed the TTL).
+	calls := 0
+	v.EXPECT().
+		ProcessEvidence(tenantID, gomock.Any(), gomock.Any(), testSupportedMediaTypeA).
+		DoAndReturn(func(string, []byte, []byte, string) ([]byte, error) {
+			calls++
+			return []byte(testResult), nil
+		}).
+		AnyTimes()
+
+	h := NewHandler(sm, v, time.Hour, maxPayloadSize)
+	r := SetupRouter(gin.Default(), h)
+
+	do := func(method, url string, body string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		req, _ := http.NewRequest(method, url, strings.NewReader(body))
+		req.Header.Set("Accept", ChallengeResponseSessionMediaType)
+		req.Header.Set("Content-Type", testSupportedMediaTypeA)
+		r.ServeHTTP(w, req)
+		return w
+	}
+
+	w := do(http.MethodPost, testNewSessionURL, "")
+	require.Equal(t, http.StatusCreated, w.Code)
+	sessionURL := path.Join("/challenge-response/v1", w.Header().Get("Location"))
+
+	// keep the session alive for 4*TTL, alternating reads and submissions
+	deadline := time.Now().Add(4 * ConfigSessionTTL)
+	for i := 0; time.Now().Before(deadline); i++ {
+		if i%2 == 0 {
+			do(http.MethodGet, sessionURL, "")
+		} else {
+			do(http.MethodPost, sessionURL, testJSONBody)
+		}
+		time.Sleep(ConfigSessionTTL / 4)
+	}
+
+	callsBeforeReplay := calls
+
+	// replay of previously captured evidence must be refused, whether the
+	// session has been evicted (404) or is still stored but expired (410)
+	w = do(http.MethodPost, sessionURL, testJSONBody)
+	assert.Contains(t, []int{http.StatusGone, http.StatusNotFound}, w.Code)
+	assert.Equal(t, callsBeforeReplay, calls, "verifier invoked after nonce expiry")
+}
+
+// Regression test for GHSA-5v3v-8p4g-vg5x: unless explicitly enabled, a caller
+// must not be able to choose the session nonce, as that would let it open a
+// fresh session around evidence captured earlier.
+func TestHandler_NewChallengeResponse_ClientNonceNotAllowedByDefault(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	// no session is created so SetSession / SupportedMediaTypes calls are not expected
+	sm := NewMockIManager(ctrl)
+	v := NewMockIVerifier(ctrl)
+
+	h := NewHandler(sm, v, time.Hour, maxPayloadSize)
+
+	qParams := url.Values{}
+	qParams.Add("nonce", base64.RawURLEncoding.EncodeToString(testNonce))
+
+	w := httptest.NewRecorder()
+
+	req, _ := http.NewRequest(http.MethodPost, testNewSessionURL, http.NoBody)
+	req.Header.Set("Accept", ChallengeResponseSessionMediaType)
+	req.URL.RawQuery = qParams.Encode()
+
+	SetupRouter(gin.Default(), h).ServeHTTP(w, req)
+
+	var body problems.DefaultProblem
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
+
+	assert.Equal(t, http.StatusForbidden, w.Code)
+	assert.Equal(t, "application/problem+json", w.Result().Header.Get("Content-Type"))
+	assert.Contains(t, body.Detail, "client-supplied nonces are not allowed")
 }

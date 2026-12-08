@@ -16,14 +16,23 @@ type TTLCache struct {
 	cache *ttlcache.Cache[string, json.RawMessage]
 }
 
+// newCache creates the underlying cache.  The touch-on-hit feature is disabled to avoid
+// extending the expiry lifetime on a read.  A session is evicted after the TTL elapses
+// regardless how often it is polled.
+func newCache() *ttlcache.Cache[string, json.RawMessage] {
+	return ttlcache.New(
+		ttlcache.WithDisableTouchOnHit[string, json.RawMessage](),
+	)
+}
+
 func NewTTLCache() *TTLCache {
 	return &TTLCache{
-		cache: ttlcache.New[string, json.RawMessage](),
+		cache: newCache(),
 	}
 }
 
 func (o *TTLCache) Init(v *viper.Viper) error {
-	o.cache = ttlcache.New[string, json.RawMessage]()
+	o.cache = newCache()
 
 	go o.cache.Start()
 
