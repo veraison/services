@@ -22,7 +22,11 @@ const (
 	DefaultDiscoveryMaxAge = "1m"
 )
 
-type rawFrontendConfig struct {
+// RawFrontendConfig holds the settings common to all the frontend services.
+// Services with settings that are their own embed it (with `mapstructure:",squash"`)
+// in a separate struct, so that those settings are accepted only by that
+// service, while unknown settings are still rejected everywhere else.
+type RawFrontendConfig struct {
 	ListenAddr      string `mapstructure:"listen-addr" valid:"dialstring"`
 	Protocol        string `mapstructure:"protocol" valid:"in(http|https)"`
 	Cert            string `mapstructure:"cert" config:"zerodefault"`
@@ -61,12 +65,33 @@ func (o Config) VTS() *vts.ClientConfig {
 	}
 }
 
+// DefaultRawFrontendConfig returns the frontend settings with the default
+// values.
+func DefaultRawFrontendConfig(defaultPort int) RawFrontendConfig {
+	return RawFrontendConfig{
+		ListenAddr:      fmt.Sprintf("localhost:%d", defaultPort),
+		Protocol:        DefaultProtocol,
+		DiscoveryMaxAge: DefaultDiscoveryMaxAge,
+		MaxPayloadSize:  DefaultMaxPayloadSize,
+	}
+}
+
+// CreateConfig loads the frontend and VTS settings from the specified
+// sub-configs. Unknown frontend settings are rejected. This is for services
+// that have no service-specific settings.
 func CreateConfig(frontendViper, vtsViper *viper.Viper, defaultPort int) (*Config, error) {
-	rawFrontendCfg, err := readRawFrontendConfig(frontendViper, defaultPort)
-	if err != nil {
-		return nil, err
+	rawFrontendCfg := DefaultRawFrontendConfig(defaultPort)
+
+	if err := config.NewLoader(&rawFrontendCfg).LoadFromViper(frontendViper); err != nil {
+		return nil, fmt.Errorf("could not load frontend config: %w", err)
 	}
 
+	return NewConfig(&rawFrontendCfg, vtsViper)
+}
+
+// NewConfig validates any loaded frontend settings, loads the VTS settings from
+// vtsViper, and combines them into a Config.
+func NewConfig(rawFrontendCfg *RawFrontendConfig, vtsViper *viper.Viper) (*Config, error) {
 	rawVtsCfg, err := readRawVtsConfig(vtsViper)
 	if err != nil {
 		return nil, err
@@ -113,22 +138,6 @@ func CreateConfig(frontendViper, vtsViper *viper.Viper, defaultPort int) (*Confi
 		TLSCACerts:      rawVtsCfg.TLSCACerts,
 		TLSCreds:        creds,
 	}, nil
-}
-
-func readRawFrontendConfig(v *viper.Viper, defaultPort int) (*rawFrontendConfig, error) {
-	cfg := &rawFrontendConfig{
-		ListenAddr:      fmt.Sprintf("localhost:%d", defaultPort),
-		Protocol:        DefaultProtocol,
-		DiscoveryMaxAge: DefaultDiscoveryMaxAge,
-		MaxPayloadSize:  DefaultMaxPayloadSize,
-	}
-
-	loader := config.NewLoader(cfg)
-	if err := loader.LoadFromViper(v); err != nil {
-		return nil, fmt.Errorf("could not load frontend config: %w", err)
-	}
-
-	return cfg, nil
 }
 
 func readRawVtsConfig(v *viper.Viper) (*rawVtsConfig, error) {

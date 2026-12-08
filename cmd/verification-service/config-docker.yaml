@@ -9,6 +9,14 @@ verification:
   cert-key: ../../deployments/docker/src/certs/verification.key
   discovery-max-age: 60s
   max-payload-size: 1MB
+  # Allow clients to choose the session nonce via the "nonce" parameter of
+  # newSession. Enable this only if the party choosing the nonce is trusted,
+  # e.g., successfully authenticated RP or, or one co-located with the
+  # verifier: an attester that can pick its own nonce can replay previously
+  # captured evidence into a fresh session.
+  # Defaults to false.
+  # Enabled here because the integration tests call newSession?nonce=.
+  allow-client-nonce: true
 vts:
   server-addr: vts-service:50051 # change to localhost:50051 when running outside docker
   tls: true

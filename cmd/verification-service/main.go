@@ -21,6 +21,18 @@ import (
 
 const DefaultPort = 8443
 
+// rawConfig is the verification-specific configuration, including
+// * the common frontend settings, and
+// * the verification-specific settings
+type rawConfig struct {
+	common.RawFrontendConfig `mapstructure:",squash"`
+
+	// AllowClientNonce enables callers to supply the session nonce via the
+	// "nonce" query parameter of newSession. See verification.Handler.
+	// The (safe) default is false (i.e., clients cannot supply their own nonce)
+	AllowClientNonce bool `mapstructure:"allow-client-nonce" config:"zerodefault"`
+}
+
 func main() {
 	if err := execute(); err != nil {
 		log.Fatal(err)
@@ -42,7 +54,12 @@ func execute() error {
 	}
 	defer log.Info("bye!")
 
-	cfg, err := common.CreateConfig(subs["verification"], subs["vts"], DefaultPort)
+	rawCfg := rawConfig{RawFrontendConfig: common.DefaultRawFrontendConfig(DefaultPort)}
+	if err := config.NewLoader(&rawCfg).LoadFromViper(subs["verification"]); err != nil {
+		return fmt.Errorf("could not load verification config: %w", err)
+	}
+
+	cfg, err := common.NewConfig(&rawCfg.RawFrontendConfig, subs["vts"])
 	if err != nil {
 		return fmt.Errorf("could not create configuration: %w", err)
 	}
@@ -78,6 +95,7 @@ func execute() error {
 		verifier,
 		cfg.DiscoveryMaxAge,
 		cfg.MaxPayloadSize,
+		verification.WithAllowClientNonce(rawCfg.AllowClientNonce),
 	)
 
 	gin.SetMode(gin.ReleaseMode)

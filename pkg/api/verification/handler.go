@@ -49,7 +49,18 @@ type Handler struct {
 	Verifier       IVerifier
 	WkCacheMaxAge  time.Duration
 	MaxPayloadSize int64
-	logger         *zap.SugaredLogger
+	// AllowClientNonce controls whether newSession accepts a caller-supplied
+	// nonce (the "nonce" query parameter)
+	AllowClientNonce bool
+	logger           *zap.SugaredLogger
+}
+
+// HandlerOption customises a Handler created by NewHandler.
+type HandlerOption func(*Handler)
+
+// WithAllowClientNonce sets whether newSession accepts a caller-supplied nonce.
+func WithAllowClientNonce(allow bool) HandlerOption {
+	return func(o *Handler) { o.AllowClientNonce = allow }
 }
 
 func NewHandler(
@@ -57,16 +68,23 @@ func NewHandler(
 	verifier IVerifier,
 	wkCacheMaxAge time.Duration,
 	maxPayloadSize int64,
+	opts ...HandlerOption,
 ) IHandler {
 	logger := log.Named("api-handler")
 
-	return &Handler{
+	h := &Handler{
 		SessionManager: sessionManager,
 		Verifier:       verifier,
 		WkCacheMaxAge:  wkCacheMaxAge,
 		MaxPayloadSize: maxPayloadSize,
 		logger:         logger,
 	}
+
+	for _, opt := range opts {
+		opt(h)
+	}
+
+	return h
 }
 
 func (o *Handler) GetSession(c *gin.Context) {
@@ -236,6 +254,16 @@ func (o *Handler) SubmitEvidence(c *gin.Context) {
 		return
 	}
 
+	// The session's expiry limits the lifetime of the nonce and therefore
+	// the age of the evidence that can be successfully appraised against it.
+	if !time.Now().Before(currentSession.Expiry) {
+		common.ReportProblem(o.logger, c,
+			http.StatusGone,
+			"session has expired",
+		)
+		return
+	}
+
 	// Forward the evidence to the verifier. We expect the verifier to be
 	// able to cope with bad evidence, so the error here should only be
 	// reported if something in the verifier or the connection goes wrong.
@@ -280,6 +308,15 @@ func (o *Handler) NewChallengeResponse(c *gin.Context) {
 		common.ReportProblem(o.logger, c,
 			http.StatusNotAcceptable,
 			fmt.Sprintf("the only supported output format is %s", ChallengeResponseSessionMediaType),
+		)
+		return
+	}
+
+	if c.Query("nonce") != "" && !o.AllowClientNonce {
+		common.ReportProblem(o.logger, c,
+			http.StatusForbidden,
+			"client-supplied nonces are not allowed by this service; "+
+				"use nonceSize or omit the nonce parameter",
 		)
 		return
 	}

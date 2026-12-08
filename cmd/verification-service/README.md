@@ -22,6 +22,15 @@ configuration:
 - `max-payload-size` (optional): the maximum permitted size of request payload
   (i.e. the submitted evidence). This must be an integer value with an optional
   unit specifier (e.g. "KB"); the default is "1MB".
+- `allow-client-nonce` (optional): whether `newSession` accepts a caller-supplied
+  nonce via the `nonce` query parameter. Defaults to `false`; requests carrying
+  `nonce` are then rejected with 403, while `nonceSize` (a nonce of client-specified
+  size minted by the service) is unaffected. A nonce chosen by the
+  caller carries no freshness guarantee from the Veraison verification service:
+  an attester that can pick its own nonce can replay evidence captured earlier
+  into a new session of choice.
+  Enable this only when the party opening the session is trusted (e.g.,
+  successfully authenticated, or a relying party co-located with the verifier).
 
 ### `verifier` configuration
 
