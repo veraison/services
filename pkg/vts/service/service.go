@@ -97,9 +97,10 @@ func (o *TrustedService) SubmitEndorsements(
 	ctx context.Context,
 	mediaType string,
 	data []byte,
+	setActive bool,
 ) error {
 	tenantID := vts.GetTenantID(ctx)
-	o.logger.Infow("SubmitEndorsements", "media-type", mediaType, "tenant-id", tenantID)
+	o.logger.Infow("SubmitEndorsements", "media-type", mediaType, "tenant-id", tenantID, "set-active", setActive)
 
 	mt, mtParams, err := mime.ParseMediaType(mediaType)
 	if err != nil {
@@ -152,7 +153,7 @@ func (o *TrustedService) SubmitEndorsements(
 	}
 
 	label := fmt.Sprintf("%s/%s", tenantID, handlerPlugin.GetAttestationScheme())
-	if err := o.EndorsementStore.AddCorimBytes(data, label, true); err != nil {
+	if err := o.EndorsementStore.AddCorimBytes(data, label, setActive); err != nil {
 		return err
 	}
 

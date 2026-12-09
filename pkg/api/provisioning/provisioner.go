@@ -61,9 +61,9 @@ func (o *Provisioner) SupportedMediaTypes() ([]string, error) {
 	return serviceState.ProvisioningMediaTypes, nil
 }
 
-func (o *Provisioner) SubmitEndorsements(tenantID string, data []byte, mt string) error {
+func (o *Provisioner) SubmitEndorsements(tenantID string, data []byte, mt string, setActive bool) error {
 	ctx := vts.SetTenantID(o.ctx, tenantID)
-	return o.service.SubmitEndorsements(ctx, mt, data)
+	return o.service.SubmitEndorsements(ctx, mt, data, setActive)
 }
 
 func (o *Provisioner) SetEndorsementsState(tenantID string, data []byte, setActive bool) error {

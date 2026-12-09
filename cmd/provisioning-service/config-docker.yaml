@@ -11,6 +11,7 @@ provisioning:
       - ../../deployments/docker/src/certs/corimCA.crt
   discovery-max-age: 1m
   max-payload-size: 1MB
+  activate-on-submit: true
 vts:
   server-addr: vts-service:50051
   tls: true

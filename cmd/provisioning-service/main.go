@@ -84,6 +84,7 @@ func execute() error {
 		log.Named("api"),
 		cfg.DiscoveryMaxAge,
 		cfg.MaxPayloadSize,
+		cfg.ActivateOnSubmit,
 	)
 
 	gin.SetMode(gin.ReleaseMode)

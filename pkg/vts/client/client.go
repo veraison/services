@@ -100,6 +100,7 @@ func (o *TrustedService) SubmitEndorsements(
 	ctx context.Context,
 	mediaType string,
 	data []byte,
+	setActive bool,
 ) error {
 	if err := o.ensureConnection(); err != nil {
 		return fault.NoConnection(err)
@@ -108,6 +109,7 @@ func (o *TrustedService) SubmitEndorsements(
 	request := &vts.SubmitEndorsementsRequest{
 		MediaType: mediaType,
 		Data:      data,
+		SetActive: setActive,
 	}
 
 	_, err := o.client.SubmitEndorsements(ctx, request, o.opts...)

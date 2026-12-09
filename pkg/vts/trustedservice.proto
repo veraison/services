@@ -9,6 +9,7 @@ option go_package = "github.com/veraison/services/pkg/vts";
 message SubmitEndorsementsRequest {
   string media_type = 1;
   bytes data = 2;
+  bool set_active = 3;
 }
 
 message SetEndorsementsStateRequest {

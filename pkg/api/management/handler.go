@@ -264,6 +264,7 @@ func (o Handler) GetManagementWellKnownInfo(c *gin.Context) {
 		o.Manager.SupportedSchemes,
 		config.Version,
 		publicApiMap,
+		nil,
 	)
 
 	if err != nil {
