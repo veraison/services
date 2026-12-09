@@ -10,25 +10,25 @@
     "cca-platform-sw-components": [
       {
           "measurement-type": "BL",
-          "measurement-value": "BwYFBAMCAQAPDg0MCwoJCBcWFRQTEhEQHx4dHBsaGRg=",
+          "measurement-value": "53bUzkO+AUSur+W83awyoC3RruxSIKcKdKYUKbh2fiI=",
           "signer-id": "BwYFBAMCAQAPDg0MCwoJCBcWFRQTEhEQHx4dHBsaGRg=",
           "version": "3.4.2"
         },
         {
           "measurement-type": "M1",
-          "measurement-value": "CwYFBAMCAQAPDg0MCwoJCBcWFRQTEhEQHx4dHBsaGRg=",
+          "measurement-value": "xJGm6PDv+OYosJ8bUJkGTqUaFQwL82OXxoQmkjAiZQ4=",
           "signer-id": "BwYFBAMCAQAPDg0MCwoJCBcWFRQTEhEQHx4dHBsaGRg=",
           "version": "1.2.0"
         },
         {
           "measurement-type": "M2",
-          "measurement-value": "DwYFBAMCAQAPDg0MCwoJCBcWFRQTEhEQHx4dHBsaGRg=",
+          "measurement-value": "tWpsn7iDv+zgdlmBKz1e2EzigQX7zMZ44Cjl/vyQh4E=",
           "signer-id": "BwYFBAMCAQAPDg0MCwoJCBcWFRQTEhEQHx4dHBsaGRg=",
           "version": "1.2.3"
         },
         {
           "measurement-type": "M3",
-          "measurement-value": "EwYFBAMCAQAPDg0MCwoJCBcWFRQTEhEQHx4dHBsaGRg=",
+          "measurement-value": "Oa4hTDHXmAMboxC3Rv7UhN2jLSsw9CIr57b8Xdm8s9E=",
           "signer-id": "BwYFBAMCAQAPDg0MCwoJCBcWFRQTEhEQHx4dHBsaGRg=",
           "version": "1.0.0"
       }

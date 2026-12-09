@@ -10,79 +10,79 @@
     "cca-platform-sw-components": [
       {
         "measurement-type": "RSE_BL1_2",
-        "measurement-value": "micfKpFrC27mzsskJvCzIG7wdFeL5V2byU9vP+Orhqo=",
+        "measurement-value": "riWIKMlIgtlMFfE1k31WFlii0GX0JCbqDnwrWEmZels=",
         "signer-id": "U3h5YwdTXfPsjYsVouLcVkFBnD0wYM/jIjjA+pc/eqM=",
         "measurement-description": "sha-256"
       },
       {
         "measurement-type": "RSE_BL2",
-        "measurement-value": "U8I05ehHK2rFHBrhyrP+BvrQU7646/2Jd7AQZVv908M=",
+        "measurement-value": "6EGJeyEu8lNtpCe+1ToJ/Bwn61NSiI85QXOF/zzc7BY=",
         "signer-id": "U3h5YwdTXfPsjYsVouLcVkFBnD0wYM/jIjjA+pc/eqM=",
         "measurement-description": "sha-256"
       },
       {
         "measurement-type": "RSE_S",
-        "measurement-value": "ESHPzNWRPwpj/sQKb/1E6mT53BNcZmNLoAHRC89DAqI=",
+        "measurement-value": "FExg5iIUMwHMA789IpS6wG1KByLqm8tAbkhClbrXNLA=",
         "signer-id": "U3h5YwdTXfPsjYsVouLcVkFBnD0wYM/jIjjA+pc/eqM=",
         "measurement-description": "sha-256"
       },
       {
         "measurement-type": "AP_BL1",
-        "measurement-value": "FXG17Hi9aFEr94MLtqKkSyBHx99XvOeeuKHA5b6gpQE=",
+        "measurement-value": "5425qo14vh5SHN/4MWF4JR6+SP+klSwTQ9FJtJNJ8go=",
         "signer-id": "U3h5YwdTXfPsjYsVouLcVkFBnD0wYM/jIjjA+pc/eqM=",
         "measurement-description": "sha-256"
       },
       {
         "measurement-type": "AP_BL2",
-        "measurement-value": "EBWbryYrQ6ktldtZ2uH3LGRRJzAWYeCjzk44spWpfFg=",
+        "measurement-value": "XjoRJ7t/u80hToqwWgJki/jXSK67THqsmqb7xIGwTxA=",
         "signer-id": "U3h5YwdTXfPsjYsVouLcVkFBnD0wYM/jIjjA+pc/eqM=",
         "measurement-description": "sha-256"
       },
       {
         "measurement-type": "SCP_BL1",
-        "measurement-value": "EBIuhWs/zUnwY2NjF0dhSctzChqhz6rYGFUrcvVtb2g=",
+        "measurement-value": "MmKy1WHzKTjnLJpexBALk886PGNoeDtNae/tpDTi/Pg=",
         "signer-id": "U3h5YwdTXfPsjYsVouLcVkFBnD0wYM/jIjjA+pc/eqM=",
         "measurement-description": "sha-256"
       },
       {
         "measurement-type": "SCP_BL2",
-        "measurement-value": "qmehabC7oheqCqiKZTRpIMhMQkR8NrpffqZfQiwf5dg=",
+        "measurement-value": "bI+eX8hpNJssBWfMJCbzm0J2TPqSmADnEkD30Up3/CQ=",
         "signer-id": "8UtJh5BLy1gU5EWaBX7U0g9YpjMVIoinYSFNzSh4C1Y=",
         "measurement-description": "sha-256"
       },
       {
         "measurement-type": "AP_BL31",
-        "measurement-value": "Lm0xpZg6kSUb+uWu+hwKGdi6PPYB0OinBrTPqWYaa4o=",
+        "measurement-value": "9S5KKXvJ7nKiFrA2ATCJznRG1SAs2rKI7+W8g7LfoV0=",
         "signer-id": "U3h5YwdTXfPsjYsVouLcVkFBnD0wYM/jIjjA+pc/eqM=",
         "measurement-description": "sha-256"
       },
       {
         "measurement-type": "RMM",
-        "measurement-value": "oftQ5shvrhZ57zNRKW/WcTQRoIz43ReQpP0F+uhogWQ=",
+        "measurement-value": "qAnTn0jRdPcFfdspwVYNacBeAn0EOhNuvzbLmwEm5r0=",
         "signer-id": "U3h5YwdTXfPsjYsVouLcVkFBnD0wYM/jIjjA+pc/eqM=",
         "measurement-description": "sha-256"
       },
       {
         "measurement-type": "HW_CONFIG",
-        "measurement-value": "GiUkApcvYFf6U8wXK1K5/8ppjhgxH6zQ87Buyq73nhc=",
+        "measurement-value": "05FGP20imQgfpTTw0vqkc/SVqU+KodVY4mRva1wLgwU=",
         "signer-id": "U3h5YwdTXfPsjYsVouLcVkFBnD0wYM/jIjjA+pc/eqM=",
         "measurement-description": "sha-256"
       },
       {
         "measurement-type": "FW_CONFIG",
-        "measurement-value": "mpKtvAzuOO9ljHHOGxv4xlZo8Wa/shNkTIlcyxrQeiU=",
+        "measurement-value": "MDS0KpFYFvzuM5IEbE7cpj2ltwSzEcJ8y5WrRONJx90=",
         "signer-id": "U3h5YwdTXfPsjYsVouLcVkFBnD0wYM/jIjjA+pc/eqM=",
         "measurement-description": "sha-256"
       },
       {
         "measurement-type": "TB_FW_CONFIG",
-        "measurement-value": "I4kDGAzBBOwsXYs/IMW8YbOJ7AqWffjMIIzcfNRUF08=",
+        "measurement-value": "Uwye2f5FbiFY3+FOGFNWqnKteBSF6Q6Yey2I7ms+HF8=",
         "signer-id": "U3h5YwdTXfPsjYsVouLcVkFBnD0wYM/jIjjA+pc/eqM=",
         "measurement-description": "sha-256"
       },
       {
         "measurement-type": "SOC_FW_CONFIG",
-        "measurement-value": "5sIejSYP5xiC3r2zOdJAKiynZIUpvCMD9IZJvOA4ABc=",
+        "measurement-value": "VDj0SlIDq3wDvDHkjTn6jRPrISPyVU/U+gdTJfC2xbE=",
         "signer-id": "U3h5YwdTXfPsjYsVouLcVkFBnD0wYM/jIjjA+pc/eqM=",
         "measurement-description": "sha-256"
       }
