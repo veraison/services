@@ -4,11 +4,15 @@ package arm_cca
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"crypto/sha3"
+	"crypto/sha512"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash"
 	"regexp"
 	"slices"
 	"strconv"
@@ -481,7 +485,7 @@ func readMeasurementKey(measurement *comid.Measurement) (string, error) {
 	return measurement.Key.Value.String(), nil
 }
 
-func readMeasurementDigestBytes(measurement *comid.Measurement) ([]byte, error) {
+func readMeasurementDigest(measurement *comid.Measurement) (*comid.Digest, error) {
 	if measurement.Val.Digests == nil {
 		return nil, errors.New("no digests in reference value measurement")
 	}
@@ -494,7 +498,16 @@ func readMeasurementDigestBytes(measurement *comid.Measurement) ([]byte, error) 
 		)
 	}
 
-	return (*measurement.Val.Digests)[0].Value, nil
+	return &(*measurement.Val.Digests)[0], nil
+}
+
+func readMeasurementDigestBytes(measurement *comid.Measurement) ([]byte, error) {
+	digest, err := readMeasurementDigest(measurement)
+	if err != nil {
+		return nil, err
+	}
+
+	return digest.Value, nil
 }
 
 type tbbRotPKClaim struct {
@@ -544,12 +557,17 @@ func matchPlatformClaimsToReferenceValues(
 				referenceManufacturingConfigValue = measurement.Val.RawValue.Bytes()
 
 			case cca.CCASoftwareComponentMkey:
-				digest, err := readMeasurementDigestBytes(measurement)
+				digest, err := readMeasurementDigest(measurement)
 				if err != nil {
 					return false, false, err
 				}
 
-				encoded := base64.StdEncoding.EncodeToString(digest)
+				zeroExtended, err := zeroExtend(digest)
+				if err != nil {
+					return false, false, err
+				}
+
+				encoded := base64.StdEncoding.EncodeToString(zeroExtended)
 				// Extract label (mtype) and version from measurement value
 				var label, version string
 
@@ -802,4 +820,39 @@ func matchConfigurations(logger *zap.SugaredLogger, configType string, claims pl
 	}
 	logger.Debug("configuration failed to match for, %s", configType)
 	return false, nil
+}
+
+func zeroExtend(digest *comid.Digest) ([]byte, error) {
+	if err := digest.Valid(); err != nil {
+		return nil, err
+	}
+
+	var h hash.Hash
+	switch digest.Algorithm.Int() {
+	case comid.Sha256, comid.Sha256_128, comid.Sha256_120,
+		comid.Sha256_96, comid.Sha256_64, comid.Sha256_32:
+		h = sha256.New()
+	case comid.Sha384:
+		h = sha512.New384()
+	case comid.Sha512:
+		h = sha512.New()
+	case comid.Sha3_224:
+		h = sha3.New224()
+	case comid.Sha3_256:
+		h = sha3.New256()
+	case comid.Sha3_384:
+		h = sha3.New384()
+	case comid.Sha3_512:
+		h = sha3.New512()
+	default:
+		return nil, fmt.Errorf("unsupported digest algorithm: %s", digest.Algorithm.String())
+	}
+
+	size := len(digest.Value)
+	zeros := make([]byte, size)
+
+	h.Write(zeros)
+	h.Write(digest.Value)
+
+	return h.Sum(nil)[:size], nil
 }
