@@ -9,6 +9,7 @@ provisioning:
   cert-key: ../../deployments/docker/src/certs/provisioning.key
   discovery-max-age: 1m
   max-payload-size: 1MB
+  activate-on-submit: true
 vts:
   server-addr: localhost:50051
   tls: true

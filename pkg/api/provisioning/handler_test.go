@@ -28,7 +28,8 @@ var (
 	testGoodServiceState = vts.State{
 		Version: "3.2",
 	}
-	maxPayloadSize = int64(99999)
+	maxPayloadSize       = int64(99999)
+	testActivateOnSubmit = true
 )
 
 func TestHandler_Submit_UnsupportedAccept(t *testing.T) {
@@ -76,7 +77,7 @@ func TestHandler_Submit_UnsupportedMediaType(t *testing.T) {
 		SupportedMediaTypes().
 		Return(supportedMediaTypes, nil)
 
-	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize, true)
 
 	expectedCode := http.StatusUnsupportedMediaType
 	expectedType := "application/problem+json"
@@ -119,7 +120,7 @@ func TestHandler_Submit_NoBody(t *testing.T) {
 		).
 		Return(true, nil)
 
-	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize, true)
 
 	expectedCode := http.StatusBadRequest
 	expectedType := "application/problem+json"
@@ -165,11 +166,11 @@ func TestHandler_Submit_DecodeFailure(t *testing.T) {
 		Return(true, nil)
 	dm.EXPECT().
 		SubmitEndorsements(
-			tenantID, endo, gomock.Eq(mediaType),
+			tenantID, endo, gomock.Eq(mediaType), true,
 		).
 		Return(errors.New(handlerError))
 
-	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize, true)
 
 	expectedCode := http.StatusOK
 	expectedType := ProvisioningSessionMediaType
@@ -205,7 +206,7 @@ func TestHandler_Submit_ok(t *testing.T) {
 	expectedType := ProvisioningSessionMediaType
 	expectedStatus := "success"
 	dm := NewMockIProvisioner(ctrl)
-	h := NewHandler(dm, log.Named("api"), time.Hour, maxPayloadSize)
+	h := NewHandler(dm, log.Named("api"), time.Hour, maxPayloadSize, true)
 
 	w := httptest.NewRecorder()
 	g, _ := gin.CreateTestContext(w)
@@ -217,7 +218,7 @@ func TestHandler_Submit_ok(t *testing.T) {
 		Return(true, nil)
 	dm.EXPECT().
 		SubmitEndorsements(
-			tenantID, endo, gomock.Eq(mediaType),
+			tenantID, endo, gomock.Eq(mediaType), true,
 		).
 		Return(nil)
 	g.Request, _ = http.NewRequest(http.MethodPost, "/", bytes.NewReader(endo))
@@ -250,14 +251,15 @@ func TestHandler_GetWellKnownProvisioningInfo_ok(t *testing.T) {
 		ServerVersion().
 		Return(testGoodServiceState.Version, nil)
 
-	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize, true)
 
 	expectedCode := http.StatusOK
 	expectedType := common.WellKnownMediaType
 	expectedBody := common.WellKnownInfo{
-		MediaTypes:   supportedMediaTypes,
-		Version:      testGoodServiceState.Version,
-		ApiEndpoints: publicApiMap,
+		MediaTypes:       supportedMediaTypes,
+		Version:          testGoodServiceState.Version,
+		ApiEndpoints:     publicApiMap,
+		ActivateOnSubmit: &testActivateOnSubmit,
 	}
 
 	w := httptest.NewRecorder()
@@ -291,13 +293,14 @@ func TestHandler_GetWellKnownProvisioningInfo_GetRegisteredMediaTypes_empty(t *t
 		ServerVersion().
 		Return(testGoodServiceState.Version, nil)
 
-	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize, true)
 
 	expectedCode := http.StatusOK
 	expectedType := common.WellKnownMediaType
 	expectedBody := common.WellKnownInfo{
-		Version:      testGoodServiceState.Version,
-		ApiEndpoints: publicApiMap,
+		Version:          testGoodServiceState.Version,
+		ApiEndpoints:     publicApiMap,
+		ActivateOnSubmit: &testActivateOnSubmit,
 	}
 
 	w := httptest.NewRecorder()
@@ -331,7 +334,7 @@ func TestHandler_GetWellKnownProvisioningInfo_GetServiceState_fail(t *testing.T)
 		ServerVersion().
 		Return("", errors.New("blah"))
 
-	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize, true)
 
 	expectedCode := http.StatusInternalServerError
 	expectedType := "application/problem+json"
@@ -398,7 +401,7 @@ func TestHandler_Submit_payload_too_large(t *testing.T) {
 	}
 
 	dm := NewMockIProvisioner(ctrl)
-	h := NewHandler(dm, log.Named("api"), time.Hour, 1)
+	h := NewHandler(dm, log.Named("api"), time.Hour, 1, true)
 
 	w := httptest.NewRecorder()
 	g, _ := gin.CreateTestContext(w)
@@ -427,7 +430,7 @@ func TestHandler_SetActive_UnsupportedMediaType(t *testing.T) {
 	defer ctrl.Finish()
 
 	dm := NewMockIProvisioner(ctrl)
-	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize, true)
 
 	mediaType := "application/unsupported+json"
 
@@ -459,7 +462,7 @@ func TestHandler_SetActive_NoBody(t *testing.T) {
 	defer ctrl.Finish()
 
 	dm := NewMockIProvisioner(ctrl)
-	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize, true)
 
 	expectedCode := http.StatusBadRequest
 	expectedType := "application/concise-problem-details+cbor"
@@ -499,7 +502,7 @@ func TestHandler_SetActive_ProvisionerFailure(t *testing.T) {
 		).
 		Return(errors.New(handlerError))
 
-	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize, true)
 
 	expectedCode := http.StatusBadRequest
 	expectedType := "application/concise-problem-details+cbor"
@@ -538,7 +541,7 @@ func TestHandler_SetActive_ok(t *testing.T) {
 		).
 		Return(nil)
 
-	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize)
+	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize, true)
 
 	expectedCode := http.StatusNoContent
 
@@ -552,4 +555,79 @@ func TestHandler_SetActive_ok(t *testing.T) {
 
 	assert.Equal(t, expectedCode, w.Code)
 	assert.Nil(t, w.Body.Bytes())
+}
+
+func TestHandler_Submit_activate(t *testing.T) {
+	tvs := []struct {
+		name             string
+		activateOnSubmit bool
+		query            string
+		expectedActive   bool
+	}{
+		{"config default true", true, "", true},
+		{"config default false", false, "", false},
+		{"query overrides config to false", true, "?activate=false", false},
+		{"query overrides config to true", false, "?activate=true", true},
+	}
+
+	mediaType := "application/good+json"
+	endo := []byte("some data")
+
+	for _, tv := range tvs {
+		t.Run(tv.name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
+
+			dm := NewMockIProvisioner(ctrl)
+			dm.EXPECT().
+				IsSupportedMediaType(gomock.Eq(mediaType)).
+				Return(true, nil)
+			dm.EXPECT().
+				SubmitEndorsements(tenantID, endo, gomock.Eq(mediaType), tv.expectedActive).
+				Return(nil)
+
+			h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize, tv.activateOnSubmit)
+
+			w := httptest.NewRecorder()
+			g, _ := gin.CreateTestContext(w)
+
+			g.Request, _ = http.NewRequest(http.MethodPost, "/"+tv.query, bytes.NewReader(endo))
+			g.Request.Header.Add("Content-Type", mediaType)
+			g.Request.Header.Add("Accept", ProvisioningSessionMediaType)
+
+			h.Submit(g)
+
+			assert.Equal(t, http.StatusOK, w.Code)
+		})
+	}
+}
+
+func TestHandler_Submit_activate_invalid(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mediaType := "application/good+json"
+	endo := []byte("some data")
+
+	dm := NewMockIProvisioner(ctrl)
+	dm.EXPECT().
+		IsSupportedMediaType(gomock.Eq(mediaType)).
+		Return(true, nil)
+
+	h := NewHandler(dm, log.Named("test"), time.Hour, maxPayloadSize, true)
+
+	w := httptest.NewRecorder()
+	g, _ := gin.CreateTestContext(w)
+
+	g.Request, _ = http.NewRequest(http.MethodPost, "/?activate=maybe", bytes.NewReader(endo))
+	g.Request.Header.Add("Content-Type", mediaType)
+	g.Request.Header.Add("Accept", ProvisioningSessionMediaType)
+
+	h.Submit(g)
+
+	var body problems.DefaultProblem
+	_ = json.Unmarshal(w.Body.Bytes(), &body)
+
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+	assert.Equal(t, "query parameter `activate` must be a boolean", body.Detail)
 }

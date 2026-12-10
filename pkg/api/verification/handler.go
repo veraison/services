@@ -435,6 +435,7 @@ func (o *Handler) GetWellKnownVerificationInfo(c *gin.Context) {
 		nil,
 		vtsState.Version,
 		endpoints,
+		nil,
 	)
 	if err != nil {
 		o.logger.Error(err)

@@ -12,6 +12,6 @@ type IService interface {
 	GetServiceState(ctx context.Context) (*State, error)
 	GetAttestation(ctx context.Context, evidence *scheme.Evidence) ([]byte, error)
 	GetEndorsements(ctx context.Context, mediaType string, query string) ([]byte, error)
-	SubmitEndorsements(ctx context.Context, mediaType string, data []byte) error
+	SubmitEndorsements(ctx context.Context, mediaType string, data []byte, setActive bool) error
 	SetEndorsementsState(ctx context.Context, data []byte, active bool) error
 }

@@ -119,7 +119,7 @@ func (o *Server) SubmitEndorsements(
 	ctx context.Context,
 	request *vts.SubmitEndorsementsRequest,
 ) (*emptypb.Empty, error) {
-	err := o.service.SubmitEndorsements(ctx, request.MediaType, request.Data)
+	err := o.service.SubmitEndorsements(ctx, request.MediaType, request.Data, request.SetActive)
 	return vts.Empty, fault.SerializeError(err)
 }
 

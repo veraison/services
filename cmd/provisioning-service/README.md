@@ -23,6 +23,9 @@ configuration:
 - `max-payload-size` (optional): the maximum permitted size of request payload
   (i.e. the submitted endorsements). This must be an integer value with an
   optional unit specifier (e.g. "KB"); the default is "1MB".
+- `activate-on-submit` (optional): the activation policy at submission time. Must be a boolean.
+  If `false`, endorsements are kept in a deactivated state after submission. If `true`, endorsements
+  are activated upon submission. Default is `true`.
 
 ### Config files
 

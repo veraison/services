@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -28,9 +29,10 @@ type IHandler interface {
 type Handler struct {
 	Provisioner IProvisioner
 
-	WkCacheMaxAge  time.Duration
-	MaxPayloadSize int64
-	logger         *zap.SugaredLogger
+	WkCacheMaxAge    time.Duration
+	MaxPayloadSize   int64
+	ActivateOnSubmit bool
+	logger           *zap.SugaredLogger
 }
 
 func NewHandler(
@@ -38,12 +40,14 @@ func NewHandler(
 	logger *zap.SugaredLogger,
 	wkCacheMaxAge time.Duration,
 	maxPayloadSize int64,
+	activateOnSubmit bool,
 ) IHandler {
 	return &Handler{
-		Provisioner:    provisioner,
-		logger:         logger,
-		WkCacheMaxAge:  wkCacheMaxAge,
-		MaxPayloadSize: maxPayloadSize,
+		Provisioner:      provisioner,
+		logger:           logger,
+		WkCacheMaxAge:    wkCacheMaxAge,
+		MaxPayloadSize:   maxPayloadSize,
+		ActivateOnSubmit: activateOnSubmit,
 	}
 }
 
@@ -119,7 +123,22 @@ func (o *Handler) Submit(c *gin.Context) {
 		return
 	}
 
-	err = o.Provisioner.SubmitEndorsements(tenantID, payload, mediaType)
+	setActive := o.ActivateOnSubmit
+	// read `activate` parameter if it is present
+	if val, ok := c.GetQuery("activate"); ok {
+		parsedQuery, err := strconv.ParseBool(val)
+		if err != nil {
+			common.ReportProblem(o.logger, c,
+				http.StatusBadRequest,
+				"query parameter `activate` must be a boolean",
+			)
+			return
+		}
+
+		setActive = parsedQuery
+	}
+
+	err = o.Provisioner.SubmitEndorsements(tenantID, payload, mediaType, setActive)
 	if err != nil {
 		o.logger.Errorw("submit endorsement failed", "error", err)
 
@@ -275,8 +294,11 @@ func (o *Handler) GetWellKnownProvisioningInfo(c *gin.Context) {
 	// Get provisioning server API endpoints
 	endpoints := getProvisioningEndpoints()
 
+	// Get activate-on-submit policy
+	activateOnSubmit := o.ActivateOnSubmit
+
 	// Get final object with well known information
-	obj, err := common.NewWellKnownInfoObj(nil, mediaTypes, nil, version, endpoints)
+	obj, err := common.NewWellKnownInfoObj(nil, mediaTypes, nil, version, endpoints, &activateOnSubmit)
 	if err != nil {
 		o.logger.Error(err)
 		common.ReportProblem(o.logger, c,

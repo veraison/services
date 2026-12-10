@@ -11,11 +11,12 @@ const (
 )
 
 type WellKnownInfo struct {
-	PublicKey    jwk.Key           `json:"ear-verification-key,omitempty"`
-	MediaTypes   []string          `json:"media-types,omitempty"`
-	Schemes      []string          `json:"attestation-schemes,omitempty"`
-	Version      string            `json:"version"`
-	ApiEndpoints map[string]string `json:"api-endpoints"`
+	PublicKey        jwk.Key           `json:"ear-verification-key,omitempty"`
+	MediaTypes       []string          `json:"media-types,omitempty"`
+	Schemes          []string          `json:"attestation-schemes,omitempty"`
+	Version          string            `json:"version"`
+	ApiEndpoints     map[string]string `json:"api-endpoints"`
+	ActivateOnSubmit *bool             `json:"activate-on-submit,omitempty"`
 }
 
 func NewWellKnownInfoObj(
@@ -24,13 +25,15 @@ func NewWellKnownInfoObj(
 	schemes []string,
 	version string,
 	endpoints map[string]string,
+	activateOnSubmit *bool,
 ) (*WellKnownInfo, error) {
 	obj := &WellKnownInfo{
-		PublicKey:    key,
-		MediaTypes:   mediaTypes,
-		Schemes:      schemes,
-		Version:      version,
-		ApiEndpoints: endpoints,
+		PublicKey:        key,
+		MediaTypes:       mediaTypes,
+		Schemes:          schemes,
+		Version:          version,
+		ApiEndpoints:     endpoints,
+		ActivateOnSubmit: activateOnSubmit,
 	}
 
 	return obj, nil
