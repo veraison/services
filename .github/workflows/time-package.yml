@@ -35,7 +35,7 @@ jobs:
       - name: Install packaging deps
         uses: ConorMacBride/install-package@v1
         with:
-          apt: openssl sqlite3 gettext findutils jq
+          apt: openssl sqlite3 gettext findutils jq jose
       - name: create deb
         run: |
           mkdir /tmp/veraison-package
