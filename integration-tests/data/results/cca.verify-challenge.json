@@ -1,7 +1,7 @@
 {
   "CCA_SSD_PLATFORM": {
-    "ear.status": "affirming",
-    "ear.trustworthiness-vector": {
+    "ear_status": "affirming",
+    "ear_trustworthiness_vector": {
       "configuration": 2,
       "executables": 2,
       "file-system": 0,
@@ -11,8 +11,8 @@
       "sourced-data": 0,
       "storage-opaque": 2
     },
-    "ear.veraison.annotated-evidence": {
-      "cca-platform-challenge": "5QHHS9edCpI1N1heeR7DUBI+gaqXUB34EkQCITSCxVM=",
+    "ear_attester_claims": {
+      "cca-platform-challenge": "5QHHS9edCpI1N1heeR7DUBI-gaqXUB34EkQCITSCxVM",
       "cca-platform-client-id": 1,
       "cca-platform-config": "AQID",
       "cca-platform-hash-algo-id": "sha-256",
@@ -58,8 +58,8 @@
     }
   },
   "CCA_REALM": {
-    "ear.status": "affirming",
-    "ear.trustworthiness-vector": {
+    "ear_status": "affirming",
+    "ear_trustworthiness_vector": {
       "configuration": 0,
       "executables": 2,
       "file-system": 0,
@@ -69,9 +69,9 @@
       "sourced-data": 0,
       "storage-opaque": 0
     },
-    "ear.veraison.annotated-evidence": {
+    "ear_attester_claims": {
       "cca-realm-profile": "tag:arm.com,2024:realm#2.0.0",
-      "cca-realm-challenge": "byTWuWNaLIu/WOkIuU4Ewb+zroDN6+gyQkV4SZ/jF2Hn9eHYvOASGET1Sr36UobaiPU6ZXsVM1yTlrQyklS8XA==",
+      "cca-realm-challenge": "byTWuWNaLIu_WOkIuU4Ewb-zroDN6-gyQkV4SZ_jF2Hn9eHYvOASGET1Sr36UobaiPU6ZXsVM1yTlrQyklS8XA",
       "cca-realm-extensible-measurements": [
         "Q0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQw==",
         "Q0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQw==",
@@ -80,7 +80,7 @@
       ],
       "cca-realm-hash-algo-id": "sha-256",
       "cca-realm-initial-measurement": "Q0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQw==",
-      "cca-realm-instance-id": "Ad6tvu/erb7v3q2+796tvu/erb7v3q2+796tvu/erb7v",
+      "cca-realm-instance-id": "Ad6tvu_erb7v3q2-796tvu_erb7v3q2-796tvu_erb7v",
       "cca-realm-mec-policy": 1,
       "cca-realm-personalization-value": "QURBREFEQURBREFEQURBREFEQURBREFEQURBREFEQURBREFEQURBREFEQURBREFEQURBREFEQURBREFEQURBRA==",
       "cca-realm-public-key": "pAECIAIhWDCC+9EyqbXDloefuxU0DZBQl45Vx51SeaK6DpWFTzfiDNL2TztytXC713Pu4s52hCUiWDDt9UXtvon/r+Dpa71G4nDyB5bESLmNr0anZNJ0Qubm7YT4zsgX5uzGpx06PefWfs0=",

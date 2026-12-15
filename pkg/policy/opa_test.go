@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/veraison/ear"
+	"github.com/veraison/services/pkg/util"
 )
 
 type TestResult struct {
@@ -32,7 +33,7 @@ type EvaluateTestVector struct {
 
 func (o EvaluateTestVector) Run(t *testing.T, ctx context.Context, pa *OPA) {
 	resultMap, err := jsonFileToResultMap(o.ResultPath)
-	require.NoError(t, err)
+	require.NoError(t, err, o.ResultPath)
 
 	evidenceMap, err := jsonFileToMap(o.EvidencePath)
 	require.NoError(t, err)
@@ -163,7 +164,7 @@ func jsonFileToResultMap(path string) (map[string]any, error) {
 		return nil, err
 	}
 
-	return result.AsMap(), nil
+	return util.ToMapViaJSON(result)
 }
 
 func jsonFileToMapSlice(path string) ([]map[string]any, error) {
@@ -185,12 +186,13 @@ func getUpdateMap(ar *ear.AttestationResult) map[string]any {
 		return nil
 	}
 
-	status := ear.TrustTierNone
+	app := ar.Submods["test"].Appraisal()
+	app.UpdateStatusFromTrustVector()
 
-	app := ar.Submods["test"]
+	claims := map[string]any{}
 
 	return map[string]any{
-		"ear.status": &status,
+		"ear.status": ear.TrustTier{},
 		"ear.trustworthiness-vector": map[string]any{
 			"instance-identity": app.TrustVector.InstanceIdentity,
 			"configuration":     app.TrustVector.Configuration,
@@ -201,6 +203,6 @@ func getUpdateMap(ar *ear.AttestationResult) map[string]any {
 			"storage-opaque":    app.TrustVector.StorageOpaque,
 			"sourced-data":      app.TrustVector.SourcedData,
 		},
-		"ear.veraison.policy-claims": app.VeraisonPolicyClaims,
+		"ear.veraison.policy-claims": &claims,
 	}
 }

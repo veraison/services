@@ -5,7 +5,6 @@ package service
 import (
 	"context"
 	"crypto/x509"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,6 +16,7 @@ import (
 	"github.com/veraison/corim/corim"
 	"github.com/veraison/corim/coserv"
 	"github.com/veraison/ear"
+	"github.com/veraison/eat"
 	"github.com/veraison/services/pkg/config"
 	"github.com/veraison/services/pkg/endorsement"
 	"github.com/veraison/services/pkg/fault"
@@ -169,10 +169,15 @@ func (o *TrustedService) GetAttestation(
 
 	// This result will be returned if we encounter an error before
 	// obtaining the real result during AppraiseClaims() below.
-	result := ear.NewAttestationResult("ERROR", config.Version, config.Developer)
+	result := ear.NewAttestationResultWithAppraisal("ERROR", config.Version, config.Developer)
 
-	encodedNonce := base64.RawURLEncoding.EncodeToString(evidence.Nonce)
-	result.Nonce = &encodedNonce
+	var err error
+	result.Nonce, err = eat.NewNonceFromBytes(evidence.Nonce)
+	if err != nil {
+		setAllClaims(result, ear.UnexpectedEvidenceClaim)
+		addPolicyClaim(result, "problem", "could not encode session nonce")
+		return o.finalize(result, err)
+	}
 
 	handler, err := o.SchemeManager.LookupByEvidenceMediaType(evidence.MediaType)
 	if err != nil {
@@ -569,7 +574,7 @@ func (o *TrustedService) finalize(
 
 	}
 
-	result.UpdateStatusFromTrustVector()
+	result.UpdateStatusFromSubmods()
 
 	signedEAR, signErr := o.EarSigner.Sign(*result)
 	if signErr != nil {
@@ -589,17 +594,24 @@ func (o *TrustedService) finalize(
 
 func setAllClaims(result *ear.AttestationResult, claim ear.TrustClaim) {
 	for _, submod := range result.Submods {
-		submod.TrustVector.SetAll(claim)
+		if appraisal := submod.Appraisal(); appraisal != nil {
+			appraisal.TrustVector.SetAll(claim)
+		}
 	}
 }
 
 func addPolicyClaim(result *ear.AttestationResult, name, claim string) {
 	for _, submod := range result.Submods {
-		if submod.VeraisonPolicyClaims == nil {
-			claimsMap := make(map[string]any)
-			submod.VeraisonPolicyClaims = &claimsMap
+		appraisal := submod.Appraisal()
+		if appraisal == nil {
+			continue
 		}
-		(*submod.VeraisonPolicyClaims)[name] = claim
+
+		if appraisal.VerifierClaims == nil {
+			claimsMap := make(map[eat.IntOrString]any)
+			appraisal.VerifierClaims = claimsMap
+		}
+		appraisal.VerifierClaims[eat.IntOrStringFromString(name)] = claim
 	}
 }
 
@@ -625,7 +637,12 @@ func setScheme(result *ear.AttestationResult, schemeName string) error {
 func initPolicyID(result *ear.AttestationResult, schemeName string) {
 	policyID := fmt.Sprintf("policy:%s", schemeName)
 	for _, submod := range result.Submods {
-		submod.AppraisalPolicyID = &policyID
+		appraisal := submod.Appraisal()
+		if appraisal == nil {
+			continue
+		}
+
+		appraisal.AppraisalPolicyIDs = []string{policyID}
 	}
 }
 

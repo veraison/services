@@ -1,7 +1,7 @@
 {
   "PSA_IOT": {
-    "ear.status": "affirming",
-    "ear.trustworthiness-vector": {
+    "ear_status": "affirming",
+    "ear_trustworthiness_vector": {
       "instance-identity": 2,
       "configuration": 0,
       "executables": 2,
@@ -11,8 +11,8 @@
       "storage-opaque": 2,
       "sourced-data": 0
     },
-    "ear.appraisal-policy-id": "policy:PSA_IOT",
-    "ear.veraison.annotated-evidence": {
+    "ear_appraisal_policy_ids": ["policy:PSA_IOT"],
+    "ear_attester_claims": {
       "eat-profile": "http://arm.com/psa/2.0.0",
       "psa-client-id": 1,
       "psa-security-lifecycle": 12288,

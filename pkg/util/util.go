@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/veraison/ear"
+	"github.com/veraison/eat"
 	"github.com/veraison/services/pkg/config"
 )
 
@@ -76,5 +77,23 @@ func PluginNameFromScheme(schemeName string) string {
 // CreateAttestationResult creates a new attestation result containing a single
 // submod with the specified name.
 func CreateAttestationResult(submodName string) *ear.AttestationResult {
-	return ear.NewAttestationResult(submodName, config.Version, config.Developer)
+	return ear.NewAttestationResultWithAppraisal(submodName, config.Version, config.Developer)
+}
+
+// CreateAttestationResult creates a new attestation result containing a single
+// submod with the specified name.
+func CreateAttestationResultWithAttesterClaims(
+	submodName string,
+	claims map[string]any,
+) *ear.AttestationResult {
+	result := CreateAttestationResult(submodName)
+
+	var err error
+	result.Submods[submodName].Appraisal().AttesterClaims, err = eat.IntOrStringMapFromAny(claims)
+	if err != nil {
+		// IntOrStringMapFromAny cannot error for map[string]any input
+		panic(err)
+	}
+
+	return result
 }

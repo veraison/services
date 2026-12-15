@@ -108,17 +108,15 @@ def generate_expected_result_from_response(response, scheme, expected):
     nonce = response.json()["nonce"]
 
     if scheme == 'psa' and nonce:
-        translated_nonce = base64url_to_base64(nonce)
         update_json(
                 infile,
-                {"PSA_IOT": {'ear.veraison.annotated-evidence': {f'psa-nonce': translated_nonce}}},
+                {"PSA_IOT": {'ear_attester_claims': {f'psa-nonce': nonce}}},
                 outfile,
                 )
     elif scheme == 'cca' and nonce:
-        translated_nonce = base64url_to_base64(nonce)
         update_json(
                 infile,
-                {"CCA_REALM": {'ear.veraison.annotated-evidence': {f'cca-realm-challenge': translated_nonce}}},
+                {"CCA_REALM": {'ear_attester_claims': {f'cca-realm-challenge': nonce}}},
                 outfile,
                 )
     else:

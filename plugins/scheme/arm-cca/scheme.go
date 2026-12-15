@@ -22,8 +22,9 @@ import (
 	"github.com/veraison/ccatoken/platform"
 	"github.com/veraison/ccatoken/realm"
 	"github.com/veraison/corim/comid"
-	"github.com/veraison/corim/profiles/cca"
+	cca "github.com/veraison/corim/profiles/arm-cca"
 	"github.com/veraison/ear"
+	"github.com/veraison/eat"
 	"github.com/veraison/psatoken"
 	"github.com/veraison/services/pkg/fault"
 	"github.com/veraison/services/pkg/log"
@@ -80,7 +81,7 @@ func (o *Implementation) GetTrustAnchorIDs(
 		return nil, err
 	}
 
-	classID, err := cca.NewPlatformImplIDClassID(implIDbytes)
+	classID, err := comid.NewBytesClassID(implIDbytes)
 	if err != nil {
 		return nil, err
 	}
@@ -218,7 +219,12 @@ func (o *Implementation) AppraiseClaims(
 		return result, errors.New(`no "platform" entry in claims`)
 	}
 
-	err := AppraisePlatform(o.logger, result.Submods["CCA_SSD_PLATFORM"], platformEntry, endorsements)
+	err := AppraisePlatform(
+		o.logger,
+		result.Submods["CCA_SSD_PLATFORM"].Appraisal(),
+		platformEntry,
+		endorsements,
+	)
 	if err != nil {
 		return result, err
 	}
@@ -233,7 +239,7 @@ func (o *Implementation) AppraiseClaims(
 	if err != nil {
 		return result, err
 	}
-	result.Submods["CCA_REALM"] = appraisal
+	result.Submods.AddAppraisal("CCA_REALM", appraisal)
 
 	return result, nil
 }
@@ -304,7 +310,11 @@ func AppraisePlatform(
 	}
 
 	appraisal.UpdateStatusFromTrustVector()
-	appraisal.VeraisonAnnotatedEvidence = &claimsMap
+	appraisal.AttesterClaims, err = eat.IntOrStringMapFromAny(claimsMap)
+	if err != nil {
+		return err
+	}
+
 	return nil
 }
 
@@ -447,7 +457,10 @@ func AppraiseRealm(
 	}
 
 	appraisal.UpdateStatusFromTrustVector()
-	appraisal.VeraisonAnnotatedEvidence = &claimsMap
+	appraisal.AttesterClaims, err = eat.IntOrStringMapFromAny(claimsMap)
+	if err != nil {
+		return err
+	}
 
 	return nil
 }

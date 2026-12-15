@@ -1,7 +1,7 @@
 {
   "PSA_IOT": {
-    "ear.status": "contraindicated",
-    "ear.trustworthiness-vector": {
+    "ear_status": "contraindicated",
+    "ear_trustworthiness-vector": {
       "configuration": 99,
       "executables": 99,
       "file-system": 99,
@@ -11,8 +11,8 @@
       "sourced-data": 99,
       "storage-opaque": 99
     },
-    "ear.appraisal-policy-id": "policy:PSA_IOT",
-    "ear.veraison.policy-claims": {
+    "ear_appraisal_policy_ids": ["policy:PSA_IOT"],
+    "ear_verifier_claims": {
       "problem": "integrity validation failed: bad evidence: signature verification failed: verification error"
     }
   }

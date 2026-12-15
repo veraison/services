@@ -196,9 +196,9 @@ func TestImplementation_AppraiseClaims_Platform_Valid(t *testing.T) {
 	result, err := impl.AppraiseClaims(claims, endorsements)
 	require.NoError(t, err)
 
-	platformAppraisal := result.Submods["CCA_SSD_PLATFORM"]
+	platformAppraisal := result.Submods["CCA_SSD_PLATFORM"].Appraisal()
 	assert.NotNil(t, platformAppraisal)
-	assert.Equal(t, ear.TrustTierAffirming, *platformAppraisal.Status)
+	assert.Equal(t, ear.TrustTierAffirming, platformAppraisal.Status)
 	assert.Equal(t, ear.ApprovedConfigClaim, platformAppraisal.TrustVector.Configuration)
 	assert.Equal(t, ear.ApprovedRuntimeClaim, platformAppraisal.TrustVector.Executables)
 }
@@ -283,9 +283,9 @@ func TestImplementation_AppraiseClaims_Platform_Invalid_Manufacturing_Config(t *
 	result, err := impl.AppraiseClaims(claims, endorsements)
 	require.NoError(t, err)
 
-	platformAppraisal := result.Submods["CCA_SSD_PLATFORM"]
+	platformAppraisal := result.Submods["CCA_SSD_PLATFORM"].Appraisal()
 	assert.NotNil(t, platformAppraisal)
-	assert.Equal(t, ear.TrustTierWarning, *platformAppraisal.Status)
+	assert.Equal(t, ear.TrustTierWarning, platformAppraisal.Status)
 	assert.Equal(t, ear.UnsafeConfigClaim, platformAppraisal.TrustVector.Configuration)
 }
 
@@ -298,9 +298,9 @@ func TestImplementation_AppraiseClaims_Platform_Invalid_TBB_RoTPK(t *testing.T) 
 	result, err := impl.AppraiseClaims(claims, endorsements)
 	require.NoError(t, err)
 
-	platformAppraisal := result.Submods["CCA_SSD_PLATFORM"]
+	platformAppraisal := result.Submods["CCA_SSD_PLATFORM"].Appraisal()
 	assert.NotNil(t, platformAppraisal)
-	assert.Equal(t, ear.TrustTierWarning, *platformAppraisal.Status)
+	assert.Equal(t, ear.TrustTierWarning, platformAppraisal.Status)
 	assert.Equal(t, ear.UnsafeConfigClaim, platformAppraisal.TrustVector.Configuration)
 }
 
@@ -313,9 +313,9 @@ func TestImplementation_AppraiseClaims_Realm_Valid(t *testing.T) {
 	result, err := impl.AppraiseClaims(claims, endorsements)
 	require.NoError(t, err)
 
-	realmAppraisal := result.Submods["CCA_REALM"]
+	realmAppraisal := result.Submods["CCA_REALM"].Appraisal()
 	assert.NotNil(t, realmAppraisal)
-	assert.Equal(t, ear.TrustTierAffirming, *realmAppraisal.Status)
+	assert.Equal(t, ear.TrustTierAffirming, realmAppraisal.Status)
 	assert.Equal(t, ear.ApprovedRuntimeClaim, realmAppraisal.TrustVector.Executables)
 }
 
@@ -349,8 +349,8 @@ func TestImplementation_AppraiseClaims_Realm_NoEndorsements(t *testing.T) {
 	result, err := impl.AppraiseClaims(claims, nil)
 	require.NoError(t, err)
 
-	realmAppraisal := result.Submods["CCA_REALM"]
-	assert.Equal(t, ear.TrustTierWarning, *realmAppraisal.Status)
+	realmAppraisal := result.Submods["CCA_REALM"].Appraisal()
+	assert.Equal(t, ear.TrustTierWarning, realmAppraisal.Status)
 	assert.Equal(t, ear.UnrecognizedRuntimeClaim, realmAppraisal.TrustVector.Executables)
 }
 
@@ -363,8 +363,8 @@ func TestImplementation_AppraiseClaims_Realm_MismatchRIM(t *testing.T) {
 	result, err := impl.AppraiseClaims(claims, endorsements)
 	require.NoError(t, err)
 
-	realmAppraisal := result.Submods["CCA_REALM"]
-	assert.Equal(t, ear.TrustTierWarning, *realmAppraisal.Status)
+	realmAppraisal := result.Submods["CCA_REALM"].Appraisal()
+	assert.Equal(t, ear.TrustTierWarning, realmAppraisal.Status)
 	assert.Equal(t, ear.NoClaim, realmAppraisal.TrustVector.Hardware)
 	assert.Equal(t, ear.TrustworthyInstanceClaim, realmAppraisal.TrustVector.InstanceIdentity)
 	assert.Equal(t, ear.NoClaim, realmAppraisal.TrustVector.RuntimeOpaque)

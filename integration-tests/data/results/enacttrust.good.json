@@ -1,7 +1,7 @@
 {
   "TPM_ENACTTRUST": {
-    "ear.status": "affirming",
-    "ear.trustworthiness-vector": {
+    "ear_status": "affirming",
+    "ear_trustworthiness_vector": {
       "configuration": 0,
       "executables": 2,
       "file-system": 0,
@@ -11,8 +11,8 @@
       "sourced-data": 0,
       "storage-opaque": 0
     },
-    "ear.appraisal-policy-id": "policy:TPM_ENACTTRUST",
-    "ear.veraison.annotated-evidence": {
+    "ear_appraisal_policy_ids": ["policy:TPM_ENACTTRUST"],
+    "ear_attester_claims": {
       "node-id": "7df7714e-aa04-4638-bcbf-434b1dd720f1",
       "firmware-version": 7,
       "pcr-selection": [

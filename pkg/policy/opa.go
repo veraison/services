@@ -47,7 +47,7 @@ func (o *OPA) Evaluate(
 	result map[string]any,
 	evidence map[string]any,
 	endorsements []map[string]any,
-) (map[string]interface{}, error) {
+) (map[string]any, error) {
 
 	input := map[string]any{
 		"scheme":       scheme,
@@ -102,16 +102,16 @@ func (o *OPA) Validate(ctx context.Context, policy string) error {
 func (o *OPA) Close() {
 }
 
-func processUpdateValue(value interface{}) (map[string]interface{}, error) {
-	rawUpdate, ok := value.(map[string]interface{})
+func processUpdateValue(value any) (map[string]any, error) {
+	rawUpdate, ok := value.(map[string]any)
 	if !ok {
 		err := fmt.Errorf(
-			"%w: expected map[string]interface{}, but got %T",
+			"%w: expected map[string]any, but got %T",
 			ErrBadOPAResult, value)
 		return nil, err
 	}
 
-	updateTv := map[string]interface{}{
+	updateTv := map[string]any{
 		"instance-identity": 0,
 		"configuration":     0,
 		"executables":       0,
@@ -122,15 +122,15 @@ func processUpdateValue(value interface{}) (map[string]interface{}, error) {
 		"sourced-data":      0,
 	}
 
-	updatedStatus, err := ear.ToTrustTier(rawUpdate["status"])
+	updatedStatus, err := ear.TrustTierFromAny(rawUpdate["status"])
 	if err != nil {
 		return nil, err
 	}
 
-	rawTv, ok := rawUpdate["trust-vector"].(map[string]interface{})
+	rawTv, ok := rawUpdate["trust-vector"].(map[string]any)
 	if !ok {
 		err := fmt.Errorf(
-			"%w: \"trust-vector\" value should be map[string]interface{}, but got %T",
+			"%w: \"trust-vector\" value should be map[string]any, but got %T",
 			ErrBadOPAResult, value)
 		return nil, err
 	}
@@ -141,25 +141,25 @@ func processUpdateValue(value interface{}) (map[string]interface{}, error) {
 			return nil, err
 		}
 
-		value, err := ear.ToTrustClaim(rawValue)
+		value, err := ear.TrustClaimFromAny(rawValue)
 		if err != nil {
 			err := fmt.Errorf("%w: bad value %q for %q: %v",
 				ErrBadOPAResult, rawValue, claim, err)
 			return nil, err
 		}
 
-		updateTv[claim] = *value
+		updateTv[claim] = value
 	}
 
-	addedClaims, ok := rawUpdate["added-claims"].(map[string]interface{})
+	addedClaims, ok := rawUpdate["added-claims"].(map[string]any)
 	if !ok {
 		err := fmt.Errorf(
-			`%w: "added-claims" value should be map[string]interface{}, but got %T`,
+			`%w: "added-claims" value should be map[string]any, but got %T`,
 			ErrBadOPAResult, value)
 		return nil, err
 	}
 
-	update := map[string]interface{}{
+	update := map[string]any{
 		"ear.status":                 updatedStatus,
 		"ear.trustworthiness-vector": updateTv,
 		"ear.veraison.policy-claims": &addedClaims,

@@ -234,7 +234,7 @@ function init_clients() {
 	_init_client evcli github.com/veraison/evcli/v2@0e253e8
 	_init_client cocli github.com/veraison/cocli@v0.1.0
 	_init_client pocli github.com/veraison/pocli@2fa24ea3
-	_init_client corim-store github.com/veraison/corim-store/cmd/corim-store@23df8892dee2
+	_init_client corim-store github.com/veraison/corim-store/cmd/corim-store@6ec2371a40a1
 }
 
 function quick_init_all(){

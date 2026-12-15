@@ -159,9 +159,9 @@ func Test_AppraiseClaims_ok(t *testing.T) {
 	attestationResult, err := Impl.AppraiseClaims(claims, endorsements)
 	require.NoError(t, err)
 
-	sevsnpSubmod := attestationResult.Submods["SEVSNP"]
+	sevsnpSubmod := attestationResult.Submods["SEVSNP"].Appraisal()
 
-	assert.Equal(t, ear.TrustTierAffirming, *sevsnpSubmod.Status)
+	assert.Equal(t, ear.TrustTierAffirming, sevsnpSubmod.Status)
 	assert.Equal(t, ear.GenuineHardwareClaim, sevsnpSubmod.TrustVector.Hardware)
 	assert.Equal(t, ear.EncryptedMemoryRuntimeClaim, sevsnpSubmod.TrustVector.RuntimeOpaque)
 }

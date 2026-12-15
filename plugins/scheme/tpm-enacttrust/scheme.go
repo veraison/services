@@ -118,7 +118,7 @@ func (o *Implementation) AppraiseClaims(
 	claims map[string]any,
 	endorsements []*comid.ValueTriple,
 ) (*ear.AttestationResult, error) {
-	result := util.CreateAttestationResult(Descriptor.Name)
+	result := util.CreateAttestationResultWithAttesterClaims(Descriptor.Name, claims)
 
 	evidenceDigest, ok := claims["pcr-digest"]
 	if !ok {
@@ -132,8 +132,7 @@ func (o *Implementation) AppraiseClaims(
 		return result, err
 	}
 
-	appraisal := result.Submods[Descriptor.Name]
-	appraisal.VeraisonAnnotatedEvidence = &claims
+	appraisal := result.Submods[Descriptor.Name].Appraisal()
 
 	var endorsedDigests [][]byte // nolint:prealloc
 	for i, triple := range endorsements {
@@ -149,7 +148,7 @@ func (o *Implementation) AppraiseClaims(
 	for _, endorsedDigest := range endorsedDigests {
 		if bytes.Equal(endorsedDigest, evidenceDigestBytes) {
 			appraisal.TrustVector.Executables = ear.ApprovedRuntimeClaim
-			*appraisal.Status = ear.TrustTierAffirming
+			appraisal.Status = ear.TrustTierAffirming
 
 			matched = true
 			break
@@ -158,7 +157,7 @@ func (o *Implementation) AppraiseClaims(
 
 	if !matched {
 		appraisal.TrustVector.Executables = ear.UnrecognizedRuntimeClaim
-		*appraisal.Status = ear.TrustTierContraindicated
+		appraisal.Status = ear.TrustTierContraindicated
 	}
 
 	return result, nil

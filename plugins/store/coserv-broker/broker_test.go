@@ -21,7 +21,6 @@ import (
 	coservapi "github.com/veraison/apiclient/coserv"
 	"github.com/veraison/corim/comid"
 	"github.com/veraison/corim/coserv"
-	"github.com/veraison/corim/profiles/cca"
 	"github.com/veraison/eat"
 	cose "github.com/veraison/go-cose"
 	"github.com/veraison/services/pkg/fault"
@@ -119,7 +118,25 @@ func newDefaultResponse(t *testing.T, query *coserv.Coserv) *coserv.Coserv {
 		Query:   query.Query,
 		Results: coserv.NewResultSet().
 			SetExpiry(time.Now().Add(24 * time.Hour)).
-			AddReferenceValues(coserv.RefValQuad{}),
+			AddReferenceValues(coserv.RefValQuad{
+				RVTriple: &comid.ValueTriple{
+					Environment: comid.Environment{
+						Class: &comid.Class{
+								ClassID: comid.MustNewBytesClassID([]byte{
+								0xde, 0xad, 0xbe, 0xef,
+							}),
+						},
+					},
+					Measurements: *comid.NewMeasurements().Add(&comid.Measurement{
+						Val: comid.Mval{
+							SVN: comid.MustNewTaggedSVN(7),
+						},
+					}),
+				},
+				Authorities: comid.NewCryptoKeys().Add(comid.MustNewCryptoKeyTaggedBytes([]byte{
+					0xde, 0xad, 0xbe, 0xef,
+				})),
+			}),
 	}
 }
 
@@ -231,7 +248,7 @@ func sampleReferenceValueIDs(t *testing.T) comid.Environment {
 	implIDbytes, err := base64.StdEncoding.DecodeString(sampleImplID)
 	require.NoError(t, err)
 
-	classID, err := cca.NewPlatformImplIDClassID(implIDbytes)
+	classID, err := comid.NewBytesClassID(implIDbytes)
 	require.NoError(t, err)
 
 	rv := comid.Environment{
@@ -398,7 +415,7 @@ func TestBroker_PublicKeyFailureinDiscovery(t *testing.T) {
 
 	broker := NewBroker()
 	err := broker.Init(params)
-	assert.ErrorContains(t, err, "failed to parse JWK key in discovery document!")
+	assert.ErrorContains(t, err, "failed to fetch discovery document!")
 }
 
 func TestBroker_InitSuccessUnSigned(t *testing.T) {
@@ -742,6 +759,7 @@ func TestBroker_GetKeyTriplesEmptyResponse(t *testing.T) {
 
 	resp := getCoSERVTAResponse(t)
 	resp.Results.AKQ = nil
+	resp.Results.TAS = nil
 	respCBOR, err := resp.ToCBOR()
 	require.NoError(t, err)
 

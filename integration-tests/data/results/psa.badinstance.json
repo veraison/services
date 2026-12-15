@@ -1,7 +1,7 @@
 {
   "PSA_IOT": {
-    "ear.status": "contraindicated",
-    "ear.trustworthiness-vector": {
+    "ear_status": "contraindicated",
+    "ear_trustworthiness_vector": {
       "instance-identity": 99,
       "configuration": 99,
       "executables": 99,
@@ -11,8 +11,8 @@
       "storage-opaque": 99,
       "sourced-data": 99
     },
-    "ear.appraisal-policy-id": "policy:PSA_IOT",
-    "ear.veraison.policy-claims": {
+    "ear_appraisal_policy_ids": ["policy:PSA_IOT"],
+    "ear_verifier_claims": {
       "problem": "no trust anchor for evidence"
     }
   }

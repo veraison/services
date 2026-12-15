@@ -487,15 +487,15 @@ func TestImplementation_AppraiseClaims(t *testing.T) {
 	result, err := implementation.AppraiseClaims(claims, endorsements)
 	assert.NoError(t, err)
 
-	for _, appraisal := range result.Submods {
-		assert.Equal(t, ear.TrustTierAffirming, *appraisal.Status)
+	for _, submod := range result.Submods {
+		assert.Equal(t, ear.TrustTierAffirming, submod.Appraisal().Status)
 	}
 
 	result, err = implementation.AppraiseClaims(claims, nil)
 	assert.NoError(t, err)
 
-	for _, appraisal := range result.Submods {
-		assert.Equal(t, ear.TrustTierContraindicated, *appraisal.Status)
+	for _, submod := range result.Submods {
+		assert.Equal(t, ear.TrustTierContraindicated, submod.Appraisal().Status)
 	}
 }
 

@@ -88,7 +88,12 @@ func (o *Manager) Evaluate(
 		"nonce": result.Nonce,
 	}
 
-	for submodName, submodAppraisal := range result.Submods {
+	for submodName, submod := range result.Submods {
+		submodAppraisal := submod.Appraisal()
+		if submodAppraisal == nil {
+			continue
+		}
+
 		evaluated, err := o.Agent.Evaluate(
 			ctx,
 			sessionContext,
@@ -102,7 +107,8 @@ func (o *Manager) Evaluate(
 		if err != nil {
 			return err
 		}
-		result.Submods[submodName] = evaluated
+
+		result.Submods.AddAppraisal(submodName, evaluated)
 	}
 
 	return updatePolicyID(result, pol.UUID.String())
@@ -134,8 +140,13 @@ func (o *Manager) getPolicy(policyKey PolicyKey) (*Policy, error) {
 
 func updatePolicyID(result *ear.AttestationResult, polID string) error {
 	for _, submod := range result.Submods {
-		updatedID := *submod.AppraisalPolicyID + "/" + polID
-		submod.AppraisalPolicyID = &updatedID
+		appraisal := submod.Appraisal()
+		if appraisal == nil {
+			continue
+		}
+
+		updatedID := appraisal.AppraisalPolicyIDs[0] + "/" + polID
+		appraisal.AppraisalPolicyIDs[0] = updatedID
 	}
 
 	return nil
