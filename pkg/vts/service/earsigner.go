@@ -7,8 +7,8 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/lestrrat-go/jwx/v3/jwa"
-	"github.com/lestrrat-go/jwx/v3/jwk"
+	"github.com/lestrrat-go/jwx/v4/jwa"
+	"github.com/lestrrat-go/jwx/v4/jwk"
 	"github.com/spf13/afero"
 	"github.com/spf13/viper"
 
@@ -83,7 +83,7 @@ func (o *EarSignerJWT) Close() error {
 }
 
 func (o EarSignerJWT) Sign(earClaims ear.AttestationResult) ([]byte, error) {
-	return earClaims.Sign(o.Alg, o.Key)
+	return earClaims.SignJWT(o.Alg, o.Key)
 }
 
 func (o EarSignerJWT) GetEARSigningPublicKey() (jwa.KeyAlgorithm, jwk.Key, error) {

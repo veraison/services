@@ -37,23 +37,23 @@ def compare_to_expected_result(response, expected, verifier_key):
         if decoded_claims is None:
             raise AssertionError(f'submod "{key}" missing in attestation result')
 
-        assert decoded_claims["ear.status"] == expected_claims["ear.status"]
+        assert decoded_claims["ear_status"] == expected_claims["ear_status"]
         print(f"Evaluating Submod with SubModName {key}")
-        if "ear.appraisal-policy-id" in expected_claims:
-            assert decoded_claims["ear.appraisal-policy-id"] ==\
-                    expected_claims["ear.appraisal-policy-id"]
+        if "ear_appraisal_policy_ids" in expected_claims:
+            assert decoded_claims["ear_appraisal_policy_ids"] ==\
+                    expected_claims["ear_appraisal_policy_ids"]
 
-        for trust_claim, tc_value in decoded_claims["ear.trustworthiness-vector"].items():
-            expected_value = expected_claims["ear.trustworthiness-vector"][trust_claim]
+        for trust_claim, tc_value in decoded_claims["ear_trustworthiness_vector"].items():
+            expected_value = expected_claims["ear_trustworthiness_vector"][trust_claim]
             assert expected_value == tc_value, f'mismatch for claim "{trust_claim}", for {key}'
 
-        if "ear.veraison.annotated-evidence" in expected_claims:
-            assert decoded_claims["ear.veraison.annotated-evidence"] == \
-            expected_claims["ear.veraison.annotated-evidence"]
+        if "ear_attester_claims" in expected_claims:
+            assert decoded_claims["ear_attester_claims"] == \
+            expected_claims["ear_attester_claims"]
 
-        if "ear.veraison.policy-claims" in expected_claims:
-            assert decoded_claims["ear.veraison.policy-claims"] == \
-                expected_claims["ear.veraison.policy-claims"]
+        if "ear_verifier_claims" in expected_claims:
+            assert decoded_claims["ear_verifier_claims"] == \
+                expected_claims["ear_verifier_claims"]
 
 
 def check_policy(response, active, name, rules_file):

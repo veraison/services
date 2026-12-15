@@ -13,6 +13,7 @@ import (
 	"github.com/veraison/corim/comid"
 	"github.com/veraison/da"
 	"github.com/veraison/ear"
+	"github.com/veraison/eat"
 	"github.com/veraison/services/pkg/fault"
 	"github.com/veraison/services/pkg/log"
 	"github.com/veraison/services/pkg/scheme"
@@ -132,7 +133,7 @@ func (o *Implementation) AppraiseClaims(
 	result := util.CreateAttestationResult(Descriptor.Name)
 	for submodName, submodClaims := range claimsTripleMap {
 		appraisal := ear.NewAppraisal()
-		result.Submods[submodName] = appraisal
+		result.Submods.AddAppraisal(submodName, appraisal)
 
 		endorsement, ok := endorsementsTripleMap[submodName]
 		if !ok {
@@ -144,7 +145,11 @@ func (o *Implementation) AppraiseClaims(
 		if err != nil {
 			return nil, fmt.Errorf("submod[%s]: %w", submodName, err)
 		}
-		appraisal.VeraisonAnnotatedEvidence = &submodClaimsMap
+
+		appraisal.VerifierClaims, err = eat.IntOrStringMapFromAny(submodClaimsMap)
+		if err != nil {
+			return nil, fmt.Errorf("submod[%s]: %w", submodName, err)
+		}
 
 		matchResult, err := matchMeasurements(
 			endorsement.Measurements.Values,
@@ -166,7 +171,8 @@ func (o *Implementation) AppraiseClaims(
 	// has a corresponding submod in the result.
 	delete(result.Submods, Descriptor.Name)
 
-	result.UpdateStatusFromTrustVector()
+	result.UpdateStatusFromSubmods()
+
 	return result, nil
 }
 

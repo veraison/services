@@ -164,8 +164,8 @@ func (o *Implementation) AppraiseClaims(
 	claims map[string]any,
 	endorsements []*comid.ValueTriple,
 ) (*ear.AttestationResult, error) {
-	result := util.CreateAttestationResult(Descriptor.Name)
-	a := result.Submods[Descriptor.Name]
+	result := util.CreateAttestationResultWithAttesterClaims(Descriptor.Name, claims)
+	a := result.Submods[Descriptor.Name].Appraisal()
 
 	a.TrustVector.Hardware = ear.UnsafeHardwareClaim
 	a.TrustVector.RuntimeOpaque = ear.VisibleMemoryRuntimeClaim
@@ -193,7 +193,6 @@ func (o *Implementation) AppraiseClaims(
 	}
 
 	a.UpdateStatusFromTrustVector()
-	a.VeraisonAnnotatedEvidence = &claims
 
 	return result, nil
 }

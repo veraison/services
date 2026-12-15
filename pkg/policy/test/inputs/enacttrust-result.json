@@ -1,14 +1,14 @@
 {
-  "eat_profile": "tag:github.com,2023:veraison/ear",
+  "eat_profile": "tag:ietf.org,2026:rats/ear#04",
   "iat": 1666091373,
-  "ear.verifier-id": {
+  "ear_verifier_id": {
     "build": "test",
     "developer": "test"
   },
   "submods": {
     "test": {
-      "ear.status": "affirming",
-      "ear.trustworthiness-vector": {
+      "ear_status": "affirming",
+      "ear_trustworthiness_vector": {
         "instance-identity": 0,
         "configuration": 0,
         "executables": 2,
@@ -18,7 +18,7 @@
         "storage-opaque": 0,
         "sourced-data": 0
       },
-      "ear.veraison.annotated-evidence": {
+      "ear_attester_claims": {
         "psa-boot-seed": "BwYFBAMCAQAPDg0MCwoJCBcWFRQTEhEQHx4dHBsaGRg=",
         "psa-client-id": 2,
         "psa-implementation-id": "BwYFBAMCAQAPDg0MCwoJCBcWFRQTEhEQHx4dHBsaGRg=",

@@ -1,8 +1,8 @@
 {
   "ARM_CCA": {
-    "ear.appraisal-policy-id": "policy:ARM_CCA",
-    "ear.status": "contraindicated",
-    "ear.trustworthiness-vector": {
+    "ear_appraisal_policy_ids": ["policy:ARM_CCA"],
+    "ear_status": "contraindicated",
+    "ear_trustworthiness_vector": {
       "configuration": 99,
       "executables": 99,
       "file-system": 99,
@@ -12,7 +12,7 @@
       "sourced-data": 99,
       "storage-opaque": 99
     },
-    "ear.veraison.policy-claims": {
+    "ear_verifier_claims": {
       "problem": "integrity validation failed: bad evidence: freshness: realm challenge (6f24d6b9635a2c8bbf58e908b94e04c1bfb3ae80cdebe832424578499fe31761e7f5e1d8bce0121844f54abdfa5286da88f53a657b15335c9396b4329254bc5c) does not match session nonce (75e69d6de79f75e69d6de79f75e69d6de79f75e69d6de79f75e69d6de79f75e69d6de79f75e69d6de79f75e69d6de79f75e69d6de79f75e69d6de79f75e69d6d)"
     }
   }

@@ -231,8 +231,8 @@ func (o *Implementation) AppraiseClaims(
 	claims map[string]any,
 	endorsements []*comid.ValueTriple,
 ) (*ear.AttestationResult, error) {
-	result := util.CreateAttestationResult(Descriptor.Name)
-	appraisal := result.Submods[Descriptor.Name]
+	result := util.CreateAttestationResultWithAttesterClaims(Descriptor.Name, claims)
+	appraisal := result.Submods[Descriptor.Name].Appraisal()
 
 	appraisal.TrustVector.Hardware = ear.UnsafeHardwareClaim
 	appraisal.TrustVector.RuntimeOpaque = ear.VisibleMemoryRuntimeClaim
@@ -264,8 +264,7 @@ func (o *Implementation) AppraiseClaims(
 		o.logger.Debug("failed to match evidence to reference values!")
 	}
 
-	appraisal.UpdateStatusFromTrustVector()
-	appraisal.VeraisonAnnotatedEvidence = &claims
+	result.UpdateStatusFromSubmods()
 
 	return result, nil
 }

@@ -87,9 +87,9 @@ func TestPolicyMgr_Evaluate_OK(t *testing.T) {
 
 	polID := "policy:TPM_ENACTTRUST"
 	endorsements := []*comid.ValueTriple{}
-	ar := ear.NewAttestationResult("test", "test", "test")
+	ar := ear.NewAttestationResultWithAppraisal("test", "test", "test")
 	tier := ear.TrustTierAffirming
-	earAp := ear.Appraisal{Status: &tier, AppraisalPolicyID: &polID}
+	earAp := ear.Appraisal{Status: tier, AppraisalPolicyIDs: []string{polID}}
 
 	store := NewMockIKVStore(ctrl)
 	store.EXPECT().
@@ -106,7 +106,7 @@ func TestPolicyMgr_Evaluate_OK(t *testing.T) {
 			map[string]any{},
 			gomock.Any(),
 			"test",
-			ar.Submods["test"],
+			ar.Submods["test"].Appraisal(),
 			endorsements,
 		).
 		Return(&earAp, nil)
@@ -128,7 +128,7 @@ func TestPolicyMgr_Evaluate_NOK(t *testing.T) {
 		Get(gomock.Eq("0:TPM_ENACTTRUST:opa")).
 		Return([]string{`{"uuid": "7df7714e-aa04-4638-bcbf-434b1dd720f1", "active": true}`}, nil)
 
-	ar := ear.NewAttestationResult("test", "test", "test")
+	ar := ear.NewAttestationResultWithAppraisal("test", "test", "test")
 	expectedErr := errors.New("could not evaluate policy: policy returned bad update")
 	agent := NewMockIAgent(ctrl)
 	agent.EXPECT().GetBackendName().Return("opa")
@@ -141,7 +141,7 @@ func TestPolicyMgr_Evaluate_NOK(t *testing.T) {
 		map[string]any{},
 		gomock.Any(),
 		"test",
-		ar.Submods["test"],
+		ar.Submods["test"].Appraisal(),
 		endorsements,
 	).Return(nil, expectedErr)
 
@@ -159,7 +159,7 @@ func TestPolicyMgr_Evaluate_inactive_policy(t *testing.T) {
 	ctrl := gomock.NewController(t)
 
 	endorsements := []*comid.ValueTriple{}
-	ar := ear.NewAttestationResult("test", "test", "test")
+	ar := ear.NewAttestationResultWithAppraisal("test", "test", "test")
 	store := NewMockIKVStore(ctrl)
 	store.EXPECT().
 		Get(gomock.Eq("0:TPM_ENACTTRUST:opa")).

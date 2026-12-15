@@ -62,7 +62,7 @@ func Test_Agent_Evaluate(t *testing.T) {
 			ReturnError:   nil,
 			ExpectedError: "",
 			ExpectedAppraisal: &ear.Appraisal{
-				Status: &affirmingStatus,
+				Status: affirmingStatus,
 				TrustVector: &ear.TrustVector{
 					Executables: ear.ApprovedRuntimeClaim,
 				},
@@ -84,7 +84,7 @@ func Test_Agent_Evaluate(t *testing.T) {
 				},
 			},
 			ReturnError:       nil,
-			ExpectedError:     "invalid value(s) for 'ear.status' (not a valid TrustTier name: \"MEH\")",
+			ExpectedError:     `ear_status: not a valid TrustTier name: "MEH"`,
 			ExpectedAppraisal: nil,
 		},
 		{
@@ -111,7 +111,7 @@ func Test_Agent_Evaluate(t *testing.T) {
 				"ear.status": "affirming",
 			},
 			ReturnError:       nil,
-			ExpectedError:     "backend returned no trust-vector field, or its not a map[string]interface{}",
+			ExpectedError:     "backend returned no trust-vector field, or its not a map[string]any",
 			ExpectedAppraisal: nil,
 		},
 		{
@@ -131,7 +131,7 @@ func Test_Agent_Evaluate(t *testing.T) {
 				},
 			},
 			ReturnError:       nil,
-			ExpectedError:     "invalid value(s) for 'ear.trustworthiness-vector' (unexpected: wrong-field)",
+			ExpectedError:     `ear_trustworthiness_vector: unknown claim "wrong-field"`,
 			ExpectedAppraisal: nil,
 		},
 	}
@@ -149,9 +149,9 @@ func Test_Agent_Evaluate(t *testing.T) {
 	contraStatus := ear.TrustTierContraindicated
 	polID := "policy:test-scheme"
 	appraisalObj := &ear.Appraisal{
-		Status:            &contraStatus,
+		Status:            contraStatus,
 		TrustVector:       &ear.TrustVector{},
-		AppraisalPolicyID: &polID,
+		AppraisalPolicyIDs: []string{polID},
 	}
 
 	logger := log.Named("test")
@@ -192,8 +192,8 @@ func Test_Agent_Evaluate(t *testing.T) {
 		if v.ExpectedAppraisal == nil {
 			assert.Nil(t, res)
 		} else {
-			assert.Equal(t, *appraisalObj.AppraisalPolicyID, *res.AppraisalPolicyID)
-			assert.Equal(t, *v.ExpectedAppraisal.Status, *res.Status)
+			assert.Equal(t, appraisalObj.AppraisalPolicyIDs, res.AppraisalPolicyIDs)
+			assert.Equal(t, v.ExpectedAppraisal.Status, res.Status)
 			assert.Equal(t, v.ExpectedAppraisal.TrustVector.InstanceIdentity,
 				res.TrustVector.InstanceIdentity)
 			assert.Equal(t, v.ExpectedAppraisal.TrustVector.Configuration,

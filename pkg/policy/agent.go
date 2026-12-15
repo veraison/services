@@ -6,17 +6,19 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 
 	"github.com/spf13/viper"
 	"github.com/veraison/corim/comid"
 	"github.com/veraison/ear"
 	"github.com/veraison/services/pkg/config"
+	"github.com/veraison/services/pkg/util"
 	"go.uber.org/zap"
 )
 
 var ErrBadResult = "could not create updated AttestationResult: %w from JSON %s"
 var ErrNoStatus = "backend returned outcome with no status field: %v"
-var ErrNoTV = "backend returned no trust-vector field, or its not a map[string]interface{}: %v"
+var ErrNoTV = "backend returned no trust-vector field, or its not a map[string]any: %v"
 
 type cfg struct {
 	Backend string
@@ -83,7 +85,10 @@ func (o *Agent) Evaluate(
 		return nil, err
 	}
 
-	resultMap := appraisal.AsMap()
+	resultMap, err := util.ToMapViaJSON(appraisal)
+	if err != nil {
+		return nil, err
+	}
 	appraisalUpdated := false
 
 	updatedByPolicy, err := o.Backend.Evaluate(
@@ -108,33 +113,37 @@ func (o *Agent) Evaluate(
 
 	if updatedStatus != "" {
 		appraisalUpdated = true
-		resultMap["ear.status"] = updatedByPolicy["ear.status"]
+		resultMap["ear_status"] = updatedByPolicy["ear.status"]
 	}
 
-	updatedTV, ok := updatedByPolicy["ear.trustworthiness-vector"].(map[string]interface{})
+	updatedTV, ok := updatedByPolicy["ear.trustworthiness-vector"].(map[string]any)
 	if !ok {
 		return nil, fmt.Errorf(ErrNoTV, updatedByPolicy)
 	}
 
 	for k, v := range updatedTV {
 		if v != "" && v != ear.NoClaim {
+			if resultMap["ear_trustworthiness_vector"] == nil {
+				resultMap["ear_trustworthiness_vector"] = map[string]any{}
+			}
+			resultMap["ear_trustworthiness_vector"].(map[string]any)[k] = v
+
 			appraisalUpdated = true
-			resultMap["ear.trustworthiness-vector"].(map[string]interface{})[k] = v
 		}
 	}
 
-	updatedAddedClaims, ok := updatedByPolicy["ear.veraison.policy-claims"].(*map[string]interface{})
+	updatedAddedClaims, ok := updatedByPolicy["ear.veraison.policy-claims"].(*map[string]any)
 	if ok {
 		appraisalUpdated = true
-		resultMap["ear.veraison.policy-claims"] = *updatedAddedClaims
+		resultMap["ear_verifier_claims"] = *updatedAddedClaims
 	}
 
 	if appraisalUpdated {
-		evaluatedAppraisal, err := ear.ToAppraisal(resultMap)
+		evaluatedAppraisal, err := ear.AppraisalFromAny(resultMap)
 		if err != nil {
 			return nil, fmt.Errorf("bad appraisal data from policy: %w", err)
 		}
-		evaluatedAppraisal.AppraisalPolicyID = appraisal.AppraisalPolicyID
+		evaluatedAppraisal.AppraisalPolicyIDs = slices.Clone(appraisal.AppraisalPolicyIDs)
 
 		return evaluatedAppraisal, nil
 	} else {

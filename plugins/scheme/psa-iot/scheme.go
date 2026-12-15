@@ -11,7 +11,7 @@ import (
 	"fmt"
 
 	"github.com/veraison/corim/comid"
-	"github.com/veraison/corim/profiles/psa"
+	psa "github.com/veraison/corim/profiles/arm-psa"
 	"github.com/veraison/ear"
 	"github.com/veraison/psatoken"
 	"github.com/veraison/services/pkg/fault"
@@ -159,8 +159,8 @@ func (o *Implementation) AppraiseClaims(
 	claims map[string]any,
 	endorsements []*comid.ValueTriple,
 ) (*ear.AttestationResult, error) {
-	result := util.CreateAttestationResult(Descriptor.Name)
-	appraisal := result.Submods[Descriptor.Name]
+	result := util.CreateAttestationResultWithAttesterClaims(Descriptor.Name, claims)
+	appraisal := result.Submods[Descriptor.Name].Appraisal()
 
 	psaClaims, err := convertMapToPSAClaims(claims)
 	if err != nil {
@@ -201,7 +201,6 @@ func (o *Implementation) AppraiseClaims(
 	}
 
 	appraisal.UpdateStatusFromTrustVector()
-	appraisal.VeraisonAnnotatedEvidence = &claims
 
 	return result, nil
 }

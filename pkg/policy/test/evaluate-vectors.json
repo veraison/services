@@ -45,16 +45,16 @@
 		"expected": {
 			"error": null,
 			"outcome": {
-				"eat_profile": "tag:github.com,2023:veraison/ear",
+				"eat_profile": "tag:ietf.org,2026:rats/ear#04",
 				"iat": 1666091373,
-				"ear.verifier-id": {
+				"ear_verifier_id": {
 					"build": "test",
 					"developer": "test"
 				},
 				"submods": {
 					"test": {
-						"ear.status": 0,
-						"ear.trustworthiness-vector": {
+						"ear_status": "affirming",
+						"ear_trustworthiness_vector": {
 							"instance-identity": 0,
 							"configuration":     0,
 							"executables":       0,
@@ -64,7 +64,7 @@
 							"storage-opaque":    0,
 							"sourced-data":      0
 						},
-						"ear.veraison.policy-claims": {}
+						"ear_attester_claims": {}
 					}
 				}
 			}
@@ -80,16 +80,16 @@
 		"expected": {
 			"error": null,
 			"outcome": {
-				"eat_profile": "tag:github.com,2023:veraison/ear",
+				"eat_profile": "tag:ietf.org,2026:rats/ear#04",
 				"iat": 1666091373,
-				"ear.verifier-id": {
+				"ear_verifier_id": {
 					"build": "test",
 					"developer": "test"
 				},
 				"submods": {
 					"test": {
-						"ear.status": 0,
-						"ear.trustworthiness-vector": {
+						"ear_status": "warning",
+						"ear_trustworthiness_vector": {
 							"instance-identity": 0,
 							"configuration":     0,
 							"executables":       32,
@@ -99,7 +99,7 @@
 							"storage-opaque":    0,
 							"sourced-data":      0
 						},
-						"ear.veraison.policy-claims": {}
+						"ear_attester_claims": {}
 					}
 				}
 			}
@@ -115,16 +115,16 @@
 		"expected": {
 			"error": null,
 			"outcome": {
-				"eat_profile": "tag:github.com,2023:veraison/ear",
+				"eat_profile": "tag:ietf.org,2026:rats/ear#04",
 				"iat": 1666091373,
-				"ear.verifier-id": {
+				"ear_verifier_id": {
 					"build": "test",
 					"developer": "test"
 				},
 				"submods": {
 					"test": {
-						"ear.status": 0,
-						"ear.trustworthiness-vector": {
+						"ear_status": "affirming",
+						"ear_trustworthiness_vector": {
 							"instance-identity": 0,
 							"configuration":     0,
 							"executables":       2,
@@ -134,7 +134,7 @@
 							"storage-opaque":    0,
 							"sourced-data":      0
 						},
-						"ear.veraison.policy-claims": {}
+						"ear_attester_claims": {}
 					}
 				}
 			}
@@ -150,16 +150,16 @@
 		"expected": {
 			"error": null,
 			"outcome": {
-				"eat_profile": "tag:github.com,2023:veraison/ear",
+				"eat_profile": "tag:ietf.org,2026:rats/ear#04",
 				"iat": 1666091373,
-				"ear.verifier-id": {
+				"ear_verifier_id": {
 					"build": "test",
 					"developer": "test"
 				},
 				"submods": {
 					"test": {
-						"ear.status": 0,
-						"ear.trustworthiness-vector": {
+						"ear_status": "warning",
+						"ear_trustworthiness_vector": {
 							"instance-identity": 0,
 							"configuration":     0,
 							"executables":       32,
@@ -169,7 +169,7 @@
 							"storage-opaque":    0,
 							"sourced-data":      0
 						},
-						"ear.veraison.policy-claims": {}
+						"ear_attester_claims": {}
 					}
 				}
 			}
@@ -185,16 +185,16 @@
 		"expected": {
 			"error": null,
 			"outcome": {
-				"eat_profile": "tag:github.com,2023:veraison/ear",
+				"eat_profile": "tag:ietf.org,2026:rats/ear#04",
 				"iat": 1666091373,
-				"ear.verifier-id": {
+				"ear_verifier_id": {
 					"build": "test",
 					"developer": "test"
 				},
 				"submods": {
 					"test": {
-						"ear.status": 0,
-						"ear.trustworthiness-vector": {
+						"ear_status": "affirming",
+						"ear_trustworthiness_vector": {
 							"instance-identity": 0,
 							"configuration":     0,
 							"executables":       2,
@@ -204,7 +204,7 @@
 							"storage-opaque":    0,
 							"sourced-data":      0
 						},
-						"ear.veraison.policy-claims": {}
+						"ear_attester_claims": {}
 					}
 				}
 			}
