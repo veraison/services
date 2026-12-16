@@ -112,16 +112,19 @@ func (o *TrustedService) SubmitEndorsements(
 	case "application/rim+cose":
 		uc, err = o.decodeAndValidateSignedCorim(data)
 		if err != nil {
+			o.logger.Warn(err)
 			return err
 		}
 	case "application/rim+cbor":
 		uc, err = o.decodeAndValidateUnsignedCorim(data)
 		if err != nil {
+			o.logger.Warn(err)
 			return err
 		}
 	default:
 		return fmt.Errorf("unsupported media type: %s", mediaType)
 	}
+	o.logger.Debugf("corim: %s", toJSON(uc))
 
 	if uc.Profile == nil {
 		return errors.New("profile not set in CoRIM")
@@ -136,23 +139,28 @@ func (o *TrustedService) SubmitEndorsements(
 			ucProfile,
 			profile,
 		)
+		o.logger.Warn(err)
 		return err
 	}
 
 	handlerPlugin, err := o.SchemeManager.LookupByCorimProfile(profile)
 	if err != nil {
+		o.logger.Warn(err)
 		return err
 	}
 
 	resp, err := handlerPlugin.ValidateCorim(uc)
 	if err != nil {
+		o.logger.Warn(err)
 		return err
 	} else if !resp.IsValid {
+		o.logger.Warn(resp.Error())
 		return resp.Error()
 	}
 
 	label := fmt.Sprintf("%s/%s", tenantID, handlerPlugin.GetAttestationScheme())
 	if err := o.EndorsementStore.AddCorimBytes(data, label, true); err != nil {
+		o.logger.Warn(err)
 		return err
 	}
 
@@ -178,6 +186,7 @@ func (o *TrustedService) GetAttestation(
 		addPolicyClaim(result, "problem", "could not encode session nonce")
 		return o.finalize(result, err)
 	}
+	o.logger.Debugf("session nonce: %s", toJSON(result.Nonce))
 
 	handler, err := o.SchemeManager.LookupByEvidenceMediaType(evidence.MediaType)
 	if err != nil {
