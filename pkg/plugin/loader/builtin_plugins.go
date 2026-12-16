@@ -43,7 +43,7 @@ func init() {
 		endorsement.ExecuteCoservQuery,
 	))
 	builtin.MustRegister(endorsement.StorePluginType, endorsement.MustWrapHandler(
-		store03.NewStore(),
+		store03.NewBroker(),
 		endorsement.ExecuteCoservQuery,
 	))
 	builtin.MustRegister(endorsement.StorePluginType, endorsement.MustWrapHandler(
