@@ -131,6 +131,7 @@ func (s *Store) ExecuteCoservQuery(profile, query string) (*coserv.Coserv, error
 	s.logger.Debugf("got coserv response: %v", q)
 	// Return the empty result set along with ErrNotFound, so that the caller
 	// can decide whether to try the next store or return the empty results.
+	// TODO: replace with ResultSet.IsEmpty() once it is added to veraison/corim.
 	if resultSetIsEmpty(q.Results) {
 		return &q, fault.ErrNotFound
 	}
