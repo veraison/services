@@ -255,6 +255,7 @@ func (o *TrustedService) GetAttestation(
 	claims, err := handler.ExtractClaims(evidence, trustAnchors)
 	if err != nil {
 		if errors.Is(err, fault.ErrBadEvidence) {
+			setAllClaims(result, ear.UnexpectedEvidenceClaim)
 			addPolicyClaim(result, "problem", err.Error())
 		}
 		return o.finalize(result, err)
@@ -294,6 +295,11 @@ func (o *TrustedService) GetAttestation(
 	o.logger.Debug("appraising claims...")
 	appraisedResult, err := handler.AppraiseClaims(claims, endorsements)
 	if err != nil {
+		if errors.Is(err, fault.ErrBadEvidence) {
+			setAllClaims(result, ear.UnexpectedEvidenceClaim)
+			addPolicyClaim(result, "problem",
+				fmt.Sprintf("claim appraisal failed: %s", err.Error()))
+		}
 		return o.finalize(result, err)
 	}
 	appraisedResult.Nonce = result.Nonce
