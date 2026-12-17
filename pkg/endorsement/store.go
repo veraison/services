@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"github.com/veraison/corim/comid"
+	"github.com/veraison/corim/coserv"
 	"github.com/veraison/services/pkg/fault"
 	"github.com/veraison/services/pkg/plugin"
 	"go.uber.org/zap"
@@ -81,21 +82,36 @@ func (o *Store) GetValueTriples( // nolint:dupl
 
 func (o *Store) ExecuteCoservQuery(profile, query string, shouldSign bool) ([]byte, error) {
 	o.logger.Debugw("coserv query", "profile", profile, "query", query)
+	var empty *coserv.Coserv // first empty result set returned with ErrNotFound
 	for name, handler := range o.IterHandlers() {
 		result, err := handler.ExecuteCoservQuery(profile, query)
 		if err != nil {
 			if filterError(err, o.logger, name) != nil {
 				return nil, err
 			}
+			if empty == nil && result != nil && errors.Is(err, fault.ErrNotFound) {
+				empty = result
+			}
 		} else {
 			o.logger.Infof("CoSERV results found in store %q", name)
-			if shouldSign {
-				return o.config.Signer.Sign(result)
-			}
-			return result.ToCBOR()
+			return o.encodeCoserv(result, shouldSign)
 		}
 	}
+
+	// An empty result set is a valid CoSERV response, so return it as is if
+	// no store had any results.
+	if empty != nil {
+		o.logger.Warnw("no CoSERV results found in any store", "profile", profile, "query", query)
+		return o.encodeCoserv(empty, shouldSign)
+	}
 	return nil, fault.ErrNotFound
+}
+
+func (o *Store) encodeCoserv(result *coserv.Coserv, shouldSign bool) ([]byte, error) {
+	if shouldSign {
+		return o.config.Signer.Sign(result)
+	}
+	return result.ToCBOR()
 }
 
 func (o *Store) AddCorimBytes(data []byte, scheme string, activate bool) error {
