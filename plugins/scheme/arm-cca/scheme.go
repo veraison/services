@@ -256,12 +256,16 @@ func AppraisePlatform(
 	}
 
 	claimClientID, err := claims.GetClientID()
-	if err != nil {
+	if err == nil {
+		if claimClientID != REALM_MANAGEMENT_SECURITY_DOMAIN {
+			return fault.BadEvidence(
+				"Expected %d, Got %d.",
+				REALM_MANAGEMENT_SECURITY_DOMAIN,
+				claimClientID,
+			)
+		}
+	} else if !errors.Is(err, psatoken.ErrClaimNotInProfile) {
 		return fault.BadEvidence(err)
-	}
-
-	if claimClientID != REALM_MANAGEMENT_SECURITY_DOMAIN {
-		return fault.BadEvidence("Expected %d, Got %d.", REALM_MANAGEMENT_SECURITY_DOMAIN, claimClientID)
 	}
 
 	// once the signature on the token is verified, we can claim the HW is
