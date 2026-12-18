@@ -152,7 +152,10 @@ network: .built/network
 	@mkdir -p .built && touch .built/$*-container
 
 .built/network:
-	docker network create --driver bridge $(VERAISON_NETWORK)
+	@# Create a docker network if doesn't exist.
+	@if [[ "x$(shell docker network ls | grep $(VERAISON_NETWORK))" == "x" ]]; then \
+		docker network create --driver bridge $(VERAISON_NETWORK); \
+	fi
 	@mkdir -p .built && touch .built/network
 
 .PHONY: manager
