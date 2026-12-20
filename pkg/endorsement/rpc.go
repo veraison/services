@@ -3,6 +3,7 @@
 package endorsement
 
 import (
+	"errors"
 	"net/rpc"
 
 	"github.com/fxamacker/cbor/v2"
@@ -32,6 +33,14 @@ func getStoreClient(c *rpc.Client) any {
 
 type StoreRPCServer struct {
 	Impl IHandler
+}
+
+// ExecuteCoservQueryResponse is the reply to Plugin.ExecuteCoservQuery. net/rpc
+// drops the reply when a method returns an error, so when a store returns an
+// empty result set along with ErrNotFound, the error is carried here instead.
+type ExecuteCoservQueryResponse struct {
+	ResultSet []byte
+	NotFound  bool
 }
 
 func (o *StoreRPCServer) Init(args []byte, resp *any) error {
@@ -95,15 +104,20 @@ func (o *StoreRPCServer) GetKeyTriples(params *GetEndorsementsRequest, resp *[]b
 	return err
 }
 
-func (o *StoreRPCServer) ExecuteCoservQuery(params *ExecuteCoservQueryRequest, resp *[]byte) error {
+func (o *StoreRPCServer) ExecuteCoservQuery(
+	params *ExecuteCoservQueryRequest,
+	resp *ExecuteCoservQueryResponse,
+) error {
 	cos, err := o.Impl.ExecuteCoservQuery(params.MediaType, params.Query)
+	notFound := errors.Is(err, fault.ErrNotFound) && cos != nil
+	if err != nil && !notFound {
+		return err
+	}
+	resp.ResultSet, err = cos.ToCBOR()
 	if err != nil {
 		return err
 	}
-	*resp, err = cos.ToCBOR()
-	if err != nil {
-		return err
-	}
+	resp.NotFound = notFound
 	return nil
 }
 
@@ -233,13 +247,16 @@ func (o *StoreRPCClient) ExecuteCoservQuery(mediaType, query string) (*coserv.Co
 		Query:     query,
 	}
 
-	var rawResp []byte
-	if err := o.client.Call("Plugin.ExecuteCoservQuery", &args, &rawResp); err != nil {
+	var resp ExecuteCoservQueryResponse
+	if err := o.client.Call("Plugin.ExecuteCoservQuery", &args, &resp); err != nil {
 		return nil, fault.ParseError(err)
 	}
 	var ret coserv.Coserv
-	if err := ret.FromCBOR(rawResp); err != nil {
+	if err := ret.FromCBOR(resp.ResultSet); err != nil {
 		return nil, err
+	}
+	if resp.NotFound {
+		return &ret, fault.ErrNotFound
 	}
 	return &ret, nil
 }
