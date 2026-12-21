@@ -27,12 +27,13 @@ const (
 // in a separate struct, so that those settings are accepted only by that
 // service, while unknown settings are still rejected everywhere else.
 type RawFrontendConfig struct {
-	ListenAddr      string `mapstructure:"listen-addr" valid:"dialstring"`
-	Protocol        string `mapstructure:"protocol" valid:"in(http|https)"`
-	Cert            string `mapstructure:"cert" config:"zerodefault"`
-	CertKey         string `mapstructure:"cert-key" config:"zerodefault"`
-	DiscoveryMaxAge string `mapstructure:"discovery-max-age" config:"zerodefault"`
-	MaxPayloadSize  string `mapstructure:"max-payload-size"`
+	ListenAddr                string `mapstructure:"listen-addr" valid:"dialstring"`
+	Protocol                  string `mapstructure:"protocol" valid:"in(http|https)"`
+	Cert                      string `mapstructure:"cert" config:"zerodefault"`
+	CertKey                   string `mapstructure:"cert-key" config:"zerodefault"`
+	TLSAllowClassicalFallback bool   `mapstructure:"tls-allow-classical-fallback" config:"zerodefault"`
+	DiscoveryMaxAge           string `mapstructure:"discovery-max-age" config:"zerodefault"`
+	MaxPayloadSize            string `mapstructure:"max-payload-size"`
 }
 
 type rawVtsConfig struct {
@@ -42,15 +43,16 @@ type rawVtsConfig struct {
 }
 
 type Config struct {
-	ListenAddr      string                           `json:"listen-addr"`
-	Protocol        string                           `json:"protocol"`
-	MaxPayloadSize  int64                            `json:"max-payload-size"`
-	DiscoveryMaxAge time.Duration                    `json:"discovery-max-age"`
-	VTSAddress      string                           `json:"vts-address"`
-	Cert            string                           `json:"cert"`
-	CertKey         string                           `json:"cert-key"`
-	TLSCACerts      []string                         `json:"tls-ca-certs"`
-	TLSCreds        credentials.TransportCredentials `json:"-"`
+	ListenAddr                string                           `json:"listen-addr"`
+	Protocol                  string                           `json:"protocol"`
+	MaxPayloadSize            int64                            `json:"max-payload-size"`
+	DiscoveryMaxAge           time.Duration                    `json:"discovery-max-age"`
+	VTSAddress                string                           `json:"vts-address"`
+	Cert                      string                           `json:"cert"`
+	CertKey                   string                           `json:"cert-key"`
+	TLSAllowClassicalFallback bool                             `json:"tls-allow-classical-fallback"`
+	TLSCACerts                []string                         `json:"tls-ca-certs"`
+	TLSCreds                  credentials.TransportCredentials `json:"-"`
 }
 
 func (o *Config) String() string {
@@ -128,15 +130,16 @@ func NewConfig(rawFrontendCfg *RawFrontendConfig, vtsViper *viper.Viper) (*Confi
 	}
 
 	return &Config{
-		ListenAddr:      rawFrontendCfg.ListenAddr,
-		Protocol:        rawFrontendCfg.Protocol,
-		MaxPayloadSize:  maxPayloadSize,
-		DiscoveryMaxAge: discoverMaxAge,
-		VTSAddress:      rawVtsCfg.ServerAddress,
-		Cert:            rawFrontendCfg.Cert,
-		CertKey:         rawFrontendCfg.CertKey,
-		TLSCACerts:      rawVtsCfg.TLSCACerts,
-		TLSCreds:        creds,
+		ListenAddr:                rawFrontendCfg.ListenAddr,
+		Protocol:                  rawFrontendCfg.Protocol,
+		MaxPayloadSize:            maxPayloadSize,
+		DiscoveryMaxAge:           discoverMaxAge,
+		VTSAddress:                rawVtsCfg.ServerAddress,
+		Cert:                      rawFrontendCfg.Cert,
+		CertKey:                   rawFrontendCfg.CertKey,
+		TLSAllowClassicalFallback: rawFrontendCfg.TLSAllowClassicalFallback,
+		TLSCACerts:                rawVtsCfg.TLSCACerts,
+		TLSCreds:                  creds,
 	}, nil
 }
 

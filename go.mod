@@ -1,6 +1,6 @@
 module github.com/veraison/services
 
-go 1.26.10
+go 1.27
 
 require (
 	github.com/DATA-DOG/go-sqlmock v1.5.0

@@ -3,7 +3,6 @@
 package auth
 
 import (
-	"crypto/tls"
 	"crypto/x509"
 	"errors"
 	"flag"
@@ -14,6 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/viper"
 	"github.com/tbaehler/gin-keycloak/pkg/ginkeycloak"
+	"github.com/veraison/services/pkg/api/common"
 	"github.com/veraison/services/pkg/config"
 	"go.uber.org/zap"
 	"gopkg.in/go-jose/go-jose.v2/jwt"
@@ -140,10 +140,7 @@ func getHTTPClient(certPath string) (*http.Client, error) {
 	}
 
 	transport := &http.Transport{
-		TLSClientConfig: &tls.Config{
-			RootCAs:    certPool,
-			MinVersion: tls.VersionTLS12,
-		},
+		TLSClientConfig: common.NewClientTLSConfig(certPool),
 	}
 
 	return &http.Client{Transport: transport}, nil

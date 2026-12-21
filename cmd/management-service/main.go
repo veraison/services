@@ -24,11 +24,12 @@ var (
 )
 
 type cfg struct {
-	ListenAddr     string `mapstructure:"listen-addr" valid:"dialstring"`
-	Protocol       string `mapstructure:"protocol" valid:"in(http|https)"`
-	Cert           string `mapstructure:"cert"`
-	CertKey        string `mapstructure:"cert-key"`
-	MaxPayloadSize string `mapstructure:"max-payload-size"`
+	ListenAddr                string `mapstructure:"listen-addr" valid:"dialstring"`
+	Protocol                  string `mapstructure:"protocol" valid:"in(http|https)"`
+	Cert                      string `mapstructure:"cert"`
+	CertKey                   string `mapstructure:"cert-key"`
+	TLSAllowClassicalFallback bool   `mapstructure:"tls-allow-classical-fallback" config:"zerodefault"`
+	MaxPayloadSize            string `mapstructure:"max-payload-size"`
 }
 
 func main() {
@@ -97,7 +98,7 @@ func execute() error {
 
 	done := make(chan error, 1)
 	if cfg.Protocol == "https" {
-		go serveTLS(apiHandler, authorizer, cfg.ListenAddr, cfg.Cert, cfg.CertKey, done)
+		go serveTLS(apiHandler, authorizer, cfg.ListenAddr, cfg.Cert, cfg.CertKey, cfg.TLSAllowClassicalFallback, done)
 	} else {
 		go serve(apiHandler, authorizer, cfg.ListenAddr, done)
 	}
@@ -136,12 +137,14 @@ func serveTLS(
 	apiHandler *management.Handler,
 	authorizer auth.IAuthorizer,
 	listenAddr, certFile, keyFile string,
+	allowClassicalFallback bool,
 	errChan chan error,
 ) {
 	log.Infof("management API HTTPS service listening on %s", listenAddr)
 	router := common.NewRouter()
 	management.SetupRouter(router, apiHandler, authorizer)
-	errChan <- router.RunTLS(listenAddr, certFile, keyFile)
+	srv := common.NewTLSServer(listenAddr, router, allowClassicalFallback)
+	errChan <- srv.ListenAndServeTLS(certFile, keyFile)
 }
 
 func trapSignals(

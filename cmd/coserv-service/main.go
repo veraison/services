@@ -75,7 +75,7 @@ func execute() error {
 
 	done := make(chan error, 1)
 	if cfg.Protocol == "https" {
-		go serveTLS(apiHandler, cfg.ListenAddr, cfg.Cert, cfg.CertKey, done)
+		go serveTLS(apiHandler, cfg.ListenAddr, cfg.Cert, cfg.CertKey, cfg.TLSAllowClassicalFallback, done)
 	} else {
 		go serve(apiHandler, cfg.ListenAddr, done)
 	}
@@ -112,12 +112,14 @@ func serve(
 func serveTLS(
 	apiHandler coserv.Handler,
 	listenAddr, certFile, keyFile string,
+	allowClassicalFallback bool,
 	errChan chan error,
 ) {
 	log.Infof("CoSERV API HTTPS service listening on %s", listenAddr)
 	router := common.NewRouter()
 	coserv.SetupRouter(router, apiHandler)
-	errChan <- router.RunTLS(listenAddr, certFile, keyFile)
+	srv := common.NewTLSServer(listenAddr, router, allowClassicalFallback)
+	errChan <- srv.ListenAndServeTLS(certFile, keyFile)
 }
 
 func trapSignals(

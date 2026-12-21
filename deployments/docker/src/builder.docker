@@ -1,6 +1,6 @@
 # Go version that will be used to build the project. Due to dependencies, it
-# must be at least 1.26.10.
-ARG GO_VERSION=1.26.10
+# must be at least 1.27.
+ARG GO_VERSION=1.27
 
 FROM golang:${GO_VERSION}-bookworm AS go-toolchain
 
@@ -71,10 +71,6 @@ USER builder
 RUN mkdir --mode=775 logs stores build
 ADD --chown=builder:builder go.mod go.sum ./
 
-
-# Arc jwx dependency switched to using the new JSON implementation
-# (standard in 1.27, needs that flag in 1.26)
-ENV GOEXPERIMENT=jsonv2
 
 # Download Go modules
 RUN go mod download &&\

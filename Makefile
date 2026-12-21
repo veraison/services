@@ -14,11 +14,6 @@ ifeq ($(NVAT_OK),0)
 	BUILD_TAGS += nvat
 endif
 
-GO_VERSION := $(shell go env GOVERSION)
-ifneq ($(filter go1.26.%,$(GO_VERSION)),)
-export GOEXPERIMENT := jsonv2
-endif
-
 include mk/common.mk
 include mk/services.mk
 include mk/plugins.mk
