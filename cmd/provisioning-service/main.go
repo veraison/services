@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
 	"os"
 	"os/signal"
@@ -90,7 +91,16 @@ func execute() error {
 
 	done := make(chan error, 1)
 	if cfg.Protocol == "https" {
-		go serveTLS(apiHandler, authorizer, cfg.ListenAddr, cfg.Cert, cfg.CertKey, cfg.TLSAllowClassicalFallback, done)
+		go serveTLS(
+			apiHandler,
+			authorizer,
+			cfg.ListenAddr,
+			cfg.Cert,
+			cfg.CertKey,
+			cfg.TLSAllowClassicalFallback,
+			cfg.TLSCurvePreferences,
+			done,
+		)
 	} else {
 		go serve(apiHandler, authorizer, cfg.ListenAddr, done)
 	}
@@ -130,12 +140,13 @@ func serveTLS(
 	authorizer auth.IAuthorizer,
 	listenAddr, certFile, keyFile string,
 	allowClassicalFallback bool,
+	curvePreferences []tls.CurveID,
 	errChan chan error,
 ) {
 	log.Infof("provisioning API HTTPS service listening on %s", listenAddr)
 	router := common.NewRouter()
 	provisioning.SetupRouter(router, apiHandler, authorizer)
-	srv := common.NewTLSServer(listenAddr, router, allowClassicalFallback)
+	srv := common.NewTLSServer(listenAddr, router, allowClassicalFallback, curvePreferences)
 	errChan <- srv.ListenAndServeTLS(certFile, keyFile)
 }
 

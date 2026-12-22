@@ -3,6 +3,7 @@
 package common
 
 import (
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -27,13 +28,14 @@ const (
 // in a separate struct, so that those settings are accepted only by that
 // service, while unknown settings are still rejected everywhere else.
 type RawFrontendConfig struct {
-	ListenAddr                string `mapstructure:"listen-addr" valid:"dialstring"`
-	Protocol                  string `mapstructure:"protocol" valid:"in(http|https)"`
-	Cert                      string `mapstructure:"cert" config:"zerodefault"`
-	CertKey                   string `mapstructure:"cert-key" config:"zerodefault"`
-	TLSAllowClassicalFallback bool   `mapstructure:"tls-allow-classical-fallback" config:"zerodefault"`
-	DiscoveryMaxAge           string `mapstructure:"discovery-max-age" config:"zerodefault"`
-	MaxPayloadSize            string `mapstructure:"max-payload-size"`
+	ListenAddr                string   `mapstructure:"listen-addr" valid:"dialstring"`
+	Protocol                  string   `mapstructure:"protocol" valid:"in(http|https)"`
+	Cert                      string   `mapstructure:"cert" config:"zerodefault"`
+	CertKey                   string   `mapstructure:"cert-key" config:"zerodefault"`
+	TLSAllowClassicalFallback bool     `mapstructure:"tls-allow-classical-fallback" config:"zerodefault"`
+	TLSCurvePreferences       []string `mapstructure:"tls-curve-preferences" config:"zerodefault"`
+	DiscoveryMaxAge           string   `mapstructure:"discovery-max-age" config:"zerodefault"`
+	MaxPayloadSize            string   `mapstructure:"max-payload-size"`
 }
 
 type rawVtsConfig struct {
@@ -51,6 +53,7 @@ type Config struct {
 	Cert                      string                           `json:"cert"`
 	CertKey                   string                           `json:"cert-key"`
 	TLSAllowClassicalFallback bool                             `json:"tls-allow-classical-fallback"`
+	TLSCurvePreferences       []tls.CurveID                    `json:"tls-curve-preferences,omitempty"`
 	TLSCACerts                []string                         `json:"tls-ca-certs"`
 	TLSCreds                  credentials.TransportCredentials `json:"-"`
 }
@@ -109,6 +112,11 @@ func NewConfig(rawFrontendCfg *RawFrontendConfig, vtsViper *viper.Viper) (*Confi
 		return nil, fmt.Errorf("could not parse discovery-max-age: %w", err)
 	}
 
+	curvePreferences, err := ParseCurvePreferences(rawFrontendCfg.TLSCurvePreferences)
+	if err != nil {
+		return nil, fmt.Errorf("could not parse tls-curve-preferences: %w", err)
+	}
+
 	if (rawFrontendCfg.Protocol == "https" || rawVtsCfg.UseTLS) &&
 		(rawFrontendCfg.Cert == "" || rawFrontendCfg.CertKey == "") {
 		return nil, errors.New(`both cert and cert-key must be specified when protocol is "https" ` +
@@ -138,6 +146,7 @@ func NewConfig(rawFrontendCfg *RawFrontendConfig, vtsViper *viper.Viper) (*Confi
 		Cert:                      rawFrontendCfg.Cert,
 		CertKey:                   rawFrontendCfg.CertKey,
 		TLSAllowClassicalFallback: rawFrontendCfg.TLSAllowClassicalFallback,
+		TLSCurvePreferences:       curvePreferences,
 		TLSCACerts:                rawVtsCfg.TLSCACerts,
 		TLSCreds:                  creds,
 	}, nil

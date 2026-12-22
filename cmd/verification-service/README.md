@@ -19,7 +19,8 @@ configuration:
 - `protocol` (optional): the protocol that will be used. Defaults to "https" if not specified. Must be either "http" or "https".
 - `cert`: path to the x509 certificate to be used. Must be specified if protocol is "https"
 - `cert-key`: path to the key associated with the certificate specified in `cert`. Must be specified if protocol is "https"
-- `tls-allow-classical-fallback` (optional): when `protocol` is `"https"`, defaults to `false` (requiring TLS 1.3 with RFC 10024 hybrid post-quantum ML-KEM key exchange). Set to `true` to allow classical ECDHE and TLS 1.2 fallback for legacy clients.
+- `tls-allow-classical-fallback` (optional): when `protocol` is `"https"`, defaults to `false` (requiring TLS 1.3 with RFC 10024 hybrid post-quantum ML-KEM key exchange). Set to `true` to allow classical `CurveP384` and TLS 1.2 fallback for legacy clients.
+- `tls-curve-preferences` (optional): list of allowed TLS key exchange groups (for example `["SecP384r1MLKEM1024"]`, `["SecP384r1MLKEM1024", "CurveP384"]`, or `["MLKEM1024"]` for CNSA 2.0 deployments). When set, overrides the default RFC 10024 hybrid group allowlist.
 - `max-payload-size` (optional): the maximum permitted size of request payload
   (i.e. the submitted evidence). This must be an integer value with an optional
   unit specifier (e.g. "KB"); the default is "1MB".

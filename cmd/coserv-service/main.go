@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
 	"os"
 	"os/signal"
@@ -75,7 +76,15 @@ func execute() error {
 
 	done := make(chan error, 1)
 	if cfg.Protocol == "https" {
-		go serveTLS(apiHandler, cfg.ListenAddr, cfg.Cert, cfg.CertKey, cfg.TLSAllowClassicalFallback, done)
+		go serveTLS(
+			apiHandler,
+			cfg.ListenAddr,
+			cfg.Cert,
+			cfg.CertKey,
+			cfg.TLSAllowClassicalFallback,
+			cfg.TLSCurvePreferences,
+			done,
+		)
 	} else {
 		go serve(apiHandler, cfg.ListenAddr, done)
 	}
@@ -113,12 +122,13 @@ func serveTLS(
 	apiHandler coserv.Handler,
 	listenAddr, certFile, keyFile string,
 	allowClassicalFallback bool,
+	curvePreferences []tls.CurveID,
 	errChan chan error,
 ) {
 	log.Infof("CoSERV API HTTPS service listening on %s", listenAddr)
 	router := common.NewRouter()
 	coserv.SetupRouter(router, apiHandler)
-	srv := common.NewTLSServer(listenAddr, router, allowClassicalFallback)
+	srv := common.NewTLSServer(listenAddr, router, allowClassicalFallback, curvePreferences)
 	errChan <- srv.ListenAndServeTLS(certFile, keyFile)
 }
 
