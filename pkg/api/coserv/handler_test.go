@@ -7,6 +7,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"encoding/base64"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -20,6 +21,8 @@ import (
 	"github.com/veraison/corim/comid"
 	"github.com/veraison/corim/coserv"
 	"github.com/veraison/go-cose"
+	"github.com/veraison/services/pkg/vts"
+	"go.uber.org/zap"
 )
 
 func createTestCoservWithExpiry(t *testing.T, expiry time.Time, signed bool) []byte {
@@ -136,4 +139,62 @@ func TestSetCacheHeaders_WithInvalidCBOR(t *testing.T) {
 
 	expiresHeader := w.Header().Get("Expires")
 	assert.Empty(t, expiresHeader)
+}
+
+type fakeDistributor struct {
+	calls     int
+	mediaType string
+}
+
+func (o *fakeDistributor) ServerState() (*vts.State, error) { return &vts.State{}, nil }
+
+func (o *fakeDistributor) GetEndorsements(_, _, mediaType string) ([]byte, error) {
+	o.calls++
+	o.mediaType = mediaType
+
+	return nil, nil
+}
+
+func TestCoservRequest_negotiation(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	query := base64.RawURLEncoding.EncodeToString(createTestCoservWithExpiry(t, time.Now().Add(time.Hour), false))
+
+	tests := []struct {
+		name          string
+		accept        string
+		expectedCode  int
+		expectedCalls int
+	}{
+		// a profile that is not advertised is not an error: the query just
+		// matches nothing
+		{"no accept", "", http.StatusOK, 1},
+		{"supported type", "application/coserv+cose", http.StatusOK, 1},
+		{"unsupported type", "application/json", http.StatusNotAcceptable, 0},
+		{"other profile in accept", `application/coserv+cbor; profile="https://other.example"`,
+			http.StatusNotAcceptable, 0},
+		{"same profile in accept", `application/coserv+cbor; profile="https://profile.example"`,
+			http.StatusOK, 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dist := &fakeDistributor{}
+			h := NewHandler(dist, zap.NewNop().Sugar(), time.Minute)
+
+			w := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(w)
+			c.Request = httptest.NewRequest(http.MethodGet, "/", http.NoBody)
+			c.Params = gin.Params{{Key: "query", Value: query}}
+
+			if tt.accept != "" {
+				c.Request.Header.Set("Accept", tt.accept)
+			}
+
+			h.CoservRequest(c)
+
+			assert.Equal(t, tt.expectedCode, w.Code)
+			assert.Equal(t, tt.expectedCalls, dist.calls)
+		})
+	}
 }

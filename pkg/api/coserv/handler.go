@@ -6,7 +6,6 @@ package coserv
 import (
 	"fmt"
 	"net/http"
-	"slices"
 	"strings"
 	"time"
 
@@ -104,16 +103,6 @@ func (o Handler) GetEdApiWellKnownInfo(c *gin.Context) {
 }
 
 func (o Handler) CoservRequest(c *gin.Context) {
-	offered := c.NegotiateFormat(CoservMTs...)
-	if !slices.Contains(CoservMTs, offered) {
-		common.ReportConciseProblem(o.logger, c,
-			http.StatusNotAcceptable,
-			fmt.Sprintf("the only supported output formats are %s",
-				strings.Join(CoservMTs, " or ")),
-		)
-		return
-	}
-
 	coservQuery := c.Param("query")
 
 	var coservData coserv.Coserv
@@ -127,7 +116,15 @@ func (o Handler) CoservRequest(c *gin.Context) {
 		common.ReportConciseProblem(o.logger, c, http.StatusBadRequest, err.Error())
 		return
 	}
-	mediaType := fmt.Sprintf(`%s; profile=%q`, offered, profile)
+
+	// A profile the service does not know is not an error (the query simply
+	// matches nothing); only the Accept header can make the request
+	// unacceptable.
+	mediaType, err := negotiateMediaType(c.GetHeader("Accept"), CoservMTs, profile)
+	if err != nil {
+		common.ReportConciseProblem(o.logger, c, http.StatusNotAcceptable, err.Error())
+		return
+	}
 
 	// Forward query to VTS
 	res, err := o.endorsementDistributor.GetEndorsements(tenantID, coservQuery, mediaType)
