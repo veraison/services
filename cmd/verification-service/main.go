@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
 	"os"
 	"os/signal"
@@ -102,7 +103,15 @@ func execute() error {
 
 	done := make(chan error, 1)
 	if cfg.Protocol == "https" {
-		go serveTLS(apiHandler, cfg.ListenAddr, cfg.Cert, cfg.CertKey, done)
+		go serveTLS(
+			apiHandler,
+			cfg.ListenAddr,
+			cfg.Cert,
+			cfg.CertKey,
+			cfg.TLSAllowClassicalFallback,
+			cfg.TLSCurvePreferences,
+			done,
+		)
 	} else {
 		go serve(apiHandler, cfg.ListenAddr, done)
 	}
@@ -139,12 +148,15 @@ func serve(
 func serveTLS(
 	apiHandler verification.IHandler,
 	listenAddr, certFile, keyFile string,
+	allowClassicalFallback bool,
+	curvePreferences []tls.CurveID,
 	errChan chan error,
 ) {
 	log.Infof("verification API HTTPS service listening on %s", listenAddr)
 	router := common.NewRouter()
 	verification.SetupRouter(router, apiHandler)
-	errChan <- router.RunTLS(listenAddr, certFile, keyFile)
+	srv := common.NewTLSServer(listenAddr, router, allowClassicalFallback, curvePreferences)
+	errChan <- srv.ListenAndServeTLS(certFile, keyFile)
 }
 
 func trapSignals(

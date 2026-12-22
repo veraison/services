@@ -50,8 +50,11 @@ function check() {
 function check_ear() {
 
     rm -f ${TEMP_DIR}/pkey.json
-    verifier=$(docker network inspect veraison-net |jq -r '.[].Containers[] | select(.Name == "verification-service").IPv4Address')
-    curl -k -s -N https://${verifier%\/*}:8443/.well-known/veraison/verification | jq '."ear-verification-key"' > ${TEMP_DIR}/pkey.json
+    # Use curl inside veraison/manager (Debian Trixie / OpenSSL 3.5+) so the
+    # request negotiates hybrid PQC TLS 1.3 even when the host uses OpenSSL 3.0.
+    docker container run --rm --network "${VERAISON_NETWORK}" --entrypoint curl veraison/manager \
+        -k -s -N "https://verification-service:${VERIFICATION_PORT}/.well-known/veraison/verification" \
+        | jq '."ear-verification-key"' > "${TEMP_DIR}/pkey.json"
 
     if [ ! -s ${TEMP_DIR}/pkey.json ]; then
         echo "Cannot obtain verification key"
