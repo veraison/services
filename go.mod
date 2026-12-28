@@ -18,7 +18,7 @@ require (
 	github.com/go-sql-driver/mysql v1.9.3
 	github.com/golang/mock v1.6.0
 	github.com/google/go-sev-guest v0.14.2-0.20251119154202-af1c107a648f
-	github.com/google/go-tpm v0.3.3
+	github.com/google/go-tpm v0.9.8
 	github.com/google/uuid v1.6.0
 	github.com/hashicorp/go-hclog v1.5.0
 	github.com/hashicorp/go-plugin v1.4.4

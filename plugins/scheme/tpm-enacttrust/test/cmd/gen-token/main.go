@@ -18,6 +18,7 @@ import (
 
 	"github.com/google/go-tpm/tpm2"
 	"github.com/google/uuid"
+	"github.com/veraison/services/plugins/scheme/tpm-enacttrust/internal/tpmtest"
 )
 
 type TokenDescription struct {
@@ -29,18 +30,18 @@ type TokenDescription struct {
 	Type            uint16 `json:"type"`
 }
 
-func makeAttestationData(desc *TokenDescription) (*tpm2.AttestationData, error) {
-	data := tpm2.AttestationData{
-		Magic:           0xff544347,
-		FirmwareVersion: desc.FirmwareVersion,
-		Type:            tpm2.TagAttestQuote,
-		AttestedQuoteInfo: &tpm2.QuoteInfo{
-			PCRSelection: tpm2.PCRSelection{Hash: tpm2.AlgSHA256, PCRs: desc.PCRs},
-			PCRDigest:    desc.Digest,
-		},
+func makeAttestationData(desc *TokenDescription) (*tpm2.TPMSAttest, error) {
+	attested, err := tpmtest.QuoteAttested(tpm2.TPMAlgSHA256, desc.PCRs, desc.Digest)
+	if err != nil {
+		return nil, err
 	}
 
-	return &data, nil
+	return &tpm2.TPMSAttest{
+		Magic:           tpm2.TPMGeneratedValue,
+		Type:            tpm2.TPMSTAttestQuote,
+		FirmwareVersion: desc.FirmwareVersion,
+		Attested:        attested,
+	}, nil
 }
 
 func readTokenDescription(path string) (*TokenDescription, error) {
@@ -149,14 +150,10 @@ func main() {
 			fmt.Printf("ERROR: could not decode nonce: %v\n", err)
 			os.Exit(1)
 		}
-		d.ExtraData = nonce
+		d.ExtraData.Buffer = nonce
 	}
 
-	attest, err := d.Encode()
-	if err != nil {
-		fmt.Printf("ERROR: could not encode attestation data: %v\n", err)
-		os.Exit(1)
-	}
+	attest := tpm2.Marshal(d)
 
 	buff := new(bytes.Buffer)
 	endianness := binary.BigEndian
@@ -168,15 +165,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	sigStruct := tpm2.Signature{
-		Alg: tpm2.AlgECDSA,
-		ECC: &tpm2.SignatureECC{HashAlg: tpm2.AlgSHA256, R: r, S: s},
-	}
-	sig, err := sigStruct.Encode()
-	if err != nil {
-		fmt.Printf("ERROR: could not encode signature: %v\n", err)
-		os.Exit(1)
-	}
+	sig := tpmtest.EncodeECDSASignature(tpm2.TPMAlgSHA256, r.Bytes(), s.Bytes())
 
 	if err := binary.Write(buff, endianness, marshaledNodeID); err != nil {
 		fmt.Printf("ERROR writing NodeID: %v\n", err)

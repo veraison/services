@@ -56,22 +56,27 @@ func (o *Implementation) ExtractClaims(
 		return nil, fault.BadEvidence("could not decode token: %w", err)
 	}
 
-	if decoded.AttestationData.Type != tpm2.TagAttestQuote {
+	if decoded.AttestationData.Type != tpm2.TPMSTAttestQuote {
 		return nil, fault.BadEvidence("wrong TPMS_ATTEST type: want %d, got %d",
-			tpm2.TagAttestQuote, decoded.AttestationData.Type)
+			tpm2.TPMSTAttestQuote, decoded.AttestationData.Type)
 	}
 
-	pcrs := make([]int64, 0, len(decoded.AttestationData.AttestedQuoteInfo.PCRSelection.PCRs))
-	for _, pcr := range decoded.AttestationData.AttestedQuoteInfo.PCRSelection.PCRs {
+	quote, err := ExtractQuote(decoded.AttestationData)
+	if err != nil {
+		return nil, fault.BadEvidence("could not extract quote: %w", err)
+	}
+
+	pcrs := make([]int64, 0, len(quote.PCRs))
+	for _, pcr := range quote.PCRs {
 		pcrs = append(pcrs, int64(pcr))
 	}
 
 	claims := make(map[string]any)
 	claims["pcr-selection"] = pcrs
-	claims["hash-algorithm"] = int64(decoded.AttestationData.AttestedQuoteInfo.PCRSelection.Hash)
+	claims["hash-algorithm"] = int64(quote.Hash)
 	claims["firmware-version"] = decoded.AttestationData.FirmwareVersion
 	claims["node-id"] = decoded.NodeId.String()
-	claims["pcr-digest"] = []byte(decoded.AttestationData.AttestedQuoteInfo.PCRDigest)
+	claims["pcr-digest"] = quote.Digest
 
 	return claims, nil
 }
@@ -103,10 +108,10 @@ func (o *Implementation) ValidateEvidenceIntegrity(
 	// Freshness: the attester binds the session nonce into the quote's qualifying
 	// data (TPMS_ATTEST.ExtraData). A quote whose ExtraData does not match the
 	// session nonce is stale or replayed, so reject it here. See issue #427.
-	if !bytes.Equal([]byte(decoded.AttestationData.ExtraData), evidence.Nonce) {
+	if !bytes.Equal(decoded.AttestationData.ExtraData.Buffer, evidence.Nonce) {
 		return fault.BadEvidence(
 			"freshness: quote nonce (%s) does not match session nonce (%s)",
-			hex.EncodeToString(decoded.AttestationData.ExtraData),
+			hex.EncodeToString(decoded.AttestationData.ExtraData.Buffer),
 			hex.EncodeToString(evidence.Nonce),
 		)
 	}
