@@ -43,19 +43,20 @@ func (t *Token) Decode(data []byte) error {
 		return fmt.Errorf("could not decode node-id: %w", err)
 	}
 
-	size := binary.BigEndian.Uint16(data[16:18])
-	if len(data) < int(18+size) {
-		return fmt.Errorf("TPMS_ATTEST appears truncated; expected %d, but got %d bytes",
-			size, len(data)-18)
+	size := int(binary.BigEndian.Uint16(data[16:18]))
+	rest := data[18:]
+	if len(rest) < size {
+		return fmt.Errorf("TPMS_ATTEST too short. Expected %d, got %d bytes",
+			size, len(rest))
 	}
 
-	t.Raw = data[18 : 18+size]
+	t.Raw = rest[:size]
 	t.AttestationData, err = DecodeAttest(t.Raw)
 	if err != nil {
 		return fmt.Errorf("could not decode TPMS_ATTEST: %w", err)
 	}
 
-	t.Signature, err = DecodeECDSASignature(data[18+size:])
+	t.Signature, err = DecodeECDSASignature(rest[size:])
 	if err != nil {
 		return fmt.Errorf("could not decode TPMT_SIGNATURE: %w", err)
 	}

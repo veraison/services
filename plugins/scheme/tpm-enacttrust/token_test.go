@@ -91,7 +91,18 @@ func TestToken_Decode_size_check(t *testing.T) {
 				0x00, 0x01, // size = 1
 				// no data follows
 			},
-			err: "TPMS_ATTEST appears truncated",
+			err: "TPMS_ATTEST too short",
+		},
+		{
+			// A size that would wrap uint16 when the 18-byte header is added
+			title: "err size field near uint16 max",
+			data: []byte{
+				0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // 16-byte node ID
+				0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+				0xff, 0xff, // size = 65535
+				// no data follows
+			},
+			err: "TPMS_ATTEST too short",
 		},
 		{
 			title: "err no signature",
