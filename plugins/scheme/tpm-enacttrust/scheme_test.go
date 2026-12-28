@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/veraison/corim/comid"
 	"github.com/veraison/services/pkg/scheme"
+	"github.com/veraison/services/plugins/scheme/tpm-enacttrust/internal/tpmtest"
 )
 
 // makeToken assembles an EnactTrust token (NODE_ID||SIZE||TPMS_ATTEST||
@@ -26,28 +27,21 @@ import (
 func makeToken(t *testing.T, key *ecdsa.PrivateKey, nonce []byte) []byte {
 	t.Helper()
 
-	attest := tpm2.AttestationData{
-		Magic:     0xff544347,
-		Type:      tpm2.TagAttestQuote,
-		ExtraData: nonce,
-		AttestedQuoteInfo: &tpm2.QuoteInfo{
-			PCRSelection: tpm2.PCRSelection{Hash: tpm2.AlgSHA256, PCRs: []int{1, 2, 3, 4}},
-			PCRDigest:    make([]byte, 32),
-		},
-	}
-	attestBytes, err := attest.Encode()
+	attested, err := tpmtest.QuoteAttested(tpm2.TPMAlgSHA256, []int{1, 2, 3, 4}, make([]byte, 32))
 	require.NoError(t, err)
+
+	attestBytes := tpm2.Marshal(tpm2.TPMSAttest{
+		Magic:     tpm2.TPMGeneratedValue,
+		Type:      tpm2.TPMSTAttestQuote,
+		ExtraData: tpm2.TPM2BData{Buffer: nonce},
+		Attested:  attested,
+	})
 
 	digest := sha256.Sum256(attestBytes)
 	r, s, err := ecdsa.Sign(rand.Reader, key, digest[:])
 	require.NoError(t, err)
 
-	sig := tpm2.Signature{
-		Alg: tpm2.AlgECDSA,
-		ECC: &tpm2.SignatureECC{HashAlg: tpm2.AlgSHA256, R: r, S: s},
-	}
-	sigBytes, err := sig.Encode()
-	require.NoError(t, err)
+	sigBytes := tpmtest.EncodeECDSASignature(tpm2.TPMAlgSHA256, r.Bytes(), s.Bytes())
 
 	nodeID, err := uuid.Parse("7df7714e-aa04-4638-bcbf-434b1dd720f1")
 	require.NoError(t, err)

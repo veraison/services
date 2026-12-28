@@ -3,16 +3,16 @@
 package tpm_enacttrust
 
 import (
-	"math/big"
+	"slices"
 	"testing"
 
 	"github.com/google/go-tpm/tpm2"
-	"github.com/google/go-tpm/tpmutil"
 	"github.com/stretchr/testify/assert"
+	"github.com/veraison/services/plugins/scheme/tpm-enacttrust/internal/tpmtest"
 )
 
 func TestToken_Decode_signature_check(t *testing.T) {
-	data := []byte{ // nolint:prealloc
+	data := []byte{
 		0x7d, 0xf7, 0x71, 0x4e, 0xaa, 0x04, 0x46, 0x38, // 16-byte node ID
 		0xbc, 0xbf, 0x43, 0x4b, 0x1d, 0xd7, 0x20, 0xf1,
 		0x00, 0x4f, // size = 79
@@ -29,108 +29,45 @@ func TestToken_Decode_signature_check(t *testing.T) {
 		// no signature
 	}
 
-	sig := tpm2.Signature{
-		Alg: tpm2.AlgRSASSA,
-		RSA: &tpm2.SignatureRSA{
-			HashAlg: tpm2.AlgSHA256,
-			Signature: tpmutil.U16Bytes{
-				0xde, 0xad, 0xbe, 0xef, 0xde, 0xad, 0xbe, 0xef,
-				0xde, 0xad, 0xbe, 0xef, 0xde, 0xad, 0xbe, 0xef,
-			},
-		},
-	}
+	rsa := tpm2.Marshal(tpm2.TPMTSignature{
+		SigAlg: tpm2.TPMAlgRSASSA,
+		Signature: tpm2.NewTPMUSignature(tpm2.TPMAlgRSASSA, &tpm2.TPMSSignatureRSA{
+			Hash: tpm2.TPMAlgSHA256,
+			Sig:  tpm2.TPM2BPublicKeyRSA{Buffer: []byte{0xde, 0xad, 0xbe, 0xef}},
+		}),
+	})
 
-	sigEncoded, err := sig.Encode()
-	assert.NoError(t, err)
-
-	data = append(data, sigEncoded...)
-	var token Token
-	err = token.Decode(data)
-
-	assert.ErrorContains(t, err, "invalid TPMT_SIGNATURE: invalid alg: 20 (must be 24 (ECDSA))")
-}
-
-func Test_validateSignatureFormat(t *testing.T) {
+	r, s := []byte{0xde, 0xad}, []byte{0xbe, 0xef}
 	testCases := []struct {
 		title string
-		sig   tpm2.Signature
+		sig   []byte
 		err   string
 	}{
 		{
 			title: "ok",
-			sig: tpm2.Signature{
-				Alg: tpm2.AlgECDSA,
-				ECC: &tpm2.SignatureECC{
-					HashAlg: tpm2.AlgSHA256,
-					R: big.NewInt(0).SetBytes([]byte{
-						0xde, 0xad, 0xbe, 0xef, 0xde, 0xad, 0xbe, 0xef,
-						0xde, 0xad, 0xbe, 0xef, 0xde, 0xad, 0xbe, 0xef,
-					}),
-					S: big.NewInt(0).SetBytes([]byte{
-						0xc0, 0xde, 0xca, 0xfe, 0xc0, 0xde, 0xca, 0xfe,
-						0xc0, 0xde, 0xca, 0xfe, 0xc0, 0xde, 0xca, 0xfe,
-					}),
-				},
-			},
+			sig:   tpmtest.EncodeECDSASignature(tpm2.TPMAlgSHA256, r, s),
 		},
 		{
 			title: "err wrong alg",
-			sig: tpm2.Signature{
-				Alg: tpm2.AlgRSASSA,
-				RSA: &tpm2.SignatureRSA{
-					HashAlg: tpm2.AlgSHA256,
-					Signature: tpmutil.U16Bytes{
-						0xde, 0xad, 0xbe, 0xef, 0xde, 0xad, 0xbe, 0xef,
-						0xde, 0xad, 0xbe, 0xef, 0xde, 0xad, 0xbe, 0xef,
-					},
-				},
-			},
-			err: "invalid alg: 20 (must be 24 (ECDSA))",
-		},
-		{
-			title: "err no ECC",
-			sig: tpm2.Signature{
-				Alg: tpm2.AlgECDSA,
-			},
-			err: "missing ECC signature",
+			sig:   rsa,
+			err:   "invalid alg: 20 (must be 24 (ECDSA))",
 		},
 		{
 			title: "err wrong hash alg",
-			sig: tpm2.Signature{
-				Alg: tpm2.AlgECDSA,
-				ECC: &tpm2.SignatureECC{
-					HashAlg: tpm2.AlgSHA384,
-					R: big.NewInt(0).SetBytes([]byte{
-						0xde, 0xad, 0xbe, 0xef, 0xde, 0xad, 0xbe, 0xef,
-						0xde, 0xad, 0xbe, 0xef, 0xde, 0xad, 0xbe, 0xef,
-					}),
-					S: big.NewInt(0).SetBytes([]byte{
-						0xc0, 0xde, 0xca, 0xfe, 0xc0, 0xde, 0xca, 0xfe,
-						0xc0, 0xde, 0xca, 0xfe, 0xc0, 0xde, 0xca, 0xfe,
-					}),
-				},
-			},
-			err: "unsupported hash alg: 12 (only 11 (SHA256) is supported)",
+			sig:   tpmtest.EncodeECDSASignature(tpm2.TPMAlgSHA384, r, s),
+			err:   "unsupported hash alg: 12 (only 11 (SHA256) is supported)",
 		},
 		{
 			title: "err missing signature component",
-			sig: tpm2.Signature{
-				Alg: tpm2.AlgECDSA,
-				ECC: &tpm2.SignatureECC{
-					HashAlg: tpm2.AlgSHA256,
-					R: big.NewInt(0).SetBytes([]byte{
-						0xde, 0xad, 0xbe, 0xef, 0xde, 0xad, 0xbe, 0xef,
-						0xde, 0xad, 0xbe, 0xef, 0xde, 0xad, 0xbe, 0xef,
-					}),
-				},
-			},
-			err: "missing ECC signature component(s)",
+			sig:   tpmtest.EncodeECDSASignature(tpm2.TPMAlgSHA256, r, nil),
+			err:   "missing ECC signature component(s)",
 		},
 	}
 
 	for _, tc := range testCases {
 		t.Run(tc.title, func(t *testing.T) {
-			err := validateSignatureFormat(&tc.sig)
+			var token Token
+			err := token.Decode(slices.Concat(data, tc.sig))
 			if tc.err == "" {
 				assert.NoError(t, err)
 			} else {
@@ -174,7 +111,7 @@ func TestToken_Decode_size_check(t *testing.T) {
 				0x0f, 0xde, 0x60, 0xc4, 0xcf, 0x25, 0xc7,
 				// no signature
 			},
-			err: "could not decode TPMT_SIGNATURE: decoding Alg: EOF",
+			err: "could not decode TPMT_SIGNATURE",
 		},
 	}
 
