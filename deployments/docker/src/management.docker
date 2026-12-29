@@ -3,8 +3,8 @@
 # directory (/tmp/veraison is the default for make build).
 # NVAT packages are currently published for Ubuntu, rather than Debian Trixie,
 # hence the base image here differs from the other services. The NVIDIA GPU
-# scheme plugin dlopen()s libnvat.so.1 at runtime; without it the plugin fails
-# to load with "libnvat.so.1: cannot open shared object file" and NVIDIA GPU
+# scheme plugin dlopen()s libnvat.so.X at runtime. If not found the plugin fails
+# to load with "cannot open shared object file" and NVIDIA GPU
 # evidence cannot be appraised. libnvat is not published for debian13.
 FROM ubuntu:24.04 AS veraison-management
 

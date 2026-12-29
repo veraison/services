@@ -32,7 +32,8 @@ static typeof(&nvat_evidence_policy_create_default) nvat_evidence_policy_create_
 static typeof(&nvat_evidence_policy_free) nvat_evidence_policy_free_sym = NULL;
 static typeof(&nvat_verify_gpu_evidence) nvat_verify_gpu_evidence_sym = NULL;
 static typeof(&nvat_claims_collection_free) nvat_claims_collection_free_sym = NULL;
-typedef nvat_rc_t (*nvat_http_options_set_tls_ca_cert_fn)(nvat_http_options_t*, const char*);
+// Only part of SDK v2
+typedef void (*nvat_http_options_set_tls_ca_cert_fn)(nvat_http_options_t, const char*);
 static nvat_http_options_set_tls_ca_cert_fn nvat_http_options_set_tls_ca_cert_sym = NULL;
 typedef nvat_rc_t (*nvat_http_options_create_default_fn)(nvat_http_options_t*);
 static nvat_http_options_create_default_fn nvat_http_options_create_default_sym = NULL;
@@ -126,6 +127,9 @@ static int loadNvatLibraryWithPath(const char* path)
 
 int nvat_load_library()
 {
+	if (loadNvatLibraryWithPath("libnvat.so.2") == 0) {
+		return 0;
+	}
 	return loadNvatLibraryWithPath("libnvat.so.1");
 }
 
@@ -234,7 +238,8 @@ nvat_rc_t nvat_http_options_set_tls_ca_cert_dyn(nvat_http_options_t* opts, const
 	if (nvat_http_options_set_tls_ca_cert_sym == NULL) {
 		return NVAT_RC_FEATURE_NOT_ENABLED;
 	}
-	return nvat_http_options_set_tls_ca_cert_sym(opts, path);
+	nvat_http_options_set_tls_ca_cert_sym(*opts, path);
+	return NVAT_RC_OK;
 }
 
 nvat_rc_t nvat_http_options_create_default_dyn(nvat_http_options_t* opts)
