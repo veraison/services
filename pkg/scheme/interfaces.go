@@ -35,7 +35,9 @@ type IHandler interface {
 	// GetTrustAnchorIDs returns a slice of Environments used to
 	// retrieve the trust anchors associated with evidence. The trust
 	// anchors may be necessary to validate the entire evidence and/or extract
-	// its claims (if it is encrypted).
+	// its claims (if it is encrypted). An empty slice indicates that no
+	// provisioned trust anchors are needed. If they cannot be determined, an
+	// error is returned.
 	GetTrustAnchorIDs(evidence *Evidence) ([]*comid.Environment, error)
 
 	// GetReferenceValueIDs returns a slice of Environments used to retrieve

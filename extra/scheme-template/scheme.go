@@ -5,6 +5,8 @@
 package <TODO>
 
 import (
+	"errors"
+
 	"github.com/veraison/corim/comid"
 	"github.com/veraison/ear"
 	"github.com/veraison/services/pkg/log"
@@ -35,10 +37,12 @@ func NewImplementation() *Implementation {
 	}
 }
 
+// TODO: remove this method if the scheme does not use provisioned trust anchors.
 func (o *Implementation) GetTrustAnchorIDs(
 	evidence *scheme.Evidence,
 ) ([]*comid.Environment, error) {
-	return nil, nil // TODO
+	// An empty slice indicates that no trust anchors are needed.
+	return nil, errors.New("not implemented") // TODO
 }
 
 func (o *Implementation) GetReferenceValueIDs(
