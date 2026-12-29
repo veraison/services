@@ -6,13 +6,24 @@ on:
 jobs:
   tag:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Generate a new tag and push it
+        id: tag
         run: |
           TAG="v0.0.$(date +%y%m)00"
           git tag $TAG
           git push origin $TAG
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+  # Tags pushed with GITHUB_TOKEN do not trigger pkg-go-dev.yml
+  pkg-go-dev:
+    needs: tag
+    permissions: {}
+    uses: veraison/ci/.github/workflows/pkg-go-dev.yml@main
+    with:
+      tag: ${{ needs.tag.outputs.tag }}

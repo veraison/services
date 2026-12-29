@@ -1,0 +1,11 @@
+name: pkg-go-dev
+
+on:
+  push:
+    tags: ["v*", "**/v*"]
+
+permissions: {}
+
+jobs:
+  update:
+    uses: veraison/ci/.github/workflows/pkg-go-dev.yml@main
