@@ -9,6 +9,7 @@ package nvidia
 */
 import "C"
 import (
+	"errors"
 	"fmt"
 	"unsafe"
 )
@@ -16,6 +17,20 @@ import (
 const (
 	LOCAL  = "local"
 	REMOTE = "remote"
+)
+
+// Errors ranges from nvat.h
+var (
+	ErrNvatGeneral     = errors.New("general error")
+	ErrNvatRIM         = errors.New("RIM service error")
+	ErrNvatOCSP        = errors.New("OCSP error")
+	ErrNvatPolicy      = errors.New("relying party policy error")
+	ErrNvatSPDM        = errors.New("SPDM error")
+	ErrNvatGPU         = errors.New("GPU error")
+	ErrNvatSwitch      = errors.New("NVSwitch error")
+	ErrNvatNRAS        = errors.New("NRAS error")
+	ErrNvatCertificate = errors.New("certificate error")
+	ErrNvatUnknown     = errors.New("unknown error")
 )
 
 type NvatGpuInterface struct {
@@ -163,7 +178,7 @@ func (n *NvatGpuInterface) VerifyEvidence(nonceHex string, evidenceJSON []byte) 
 		&claims,
 	)
 	if status != C.NVAT_RC_OK {
-		return fmt.Errorf("evidence appraisal failed with NVAT status: %d", int(status))
+		return newVerificationError(status)
 	}
 
 	if claims != nil {
@@ -172,6 +187,50 @@ func (n *NvatGpuInterface) VerifyEvidence(nonceHex string, evidenceJSON []byte) 
 	}
 
 	return nil
+}
+
+// Separate NVAT internal networking/operation errors as ErrNvatServiceFailure from evidence/appraisal ones.
+func newVerificationError(status C.nvat_rc_t) error {
+	err := fmt.Errorf("evidence appraisal failed with NVAT status: %d (%w)",
+		int(status), nvatRangeError(status))
+
+	switch status {
+	case C.NVAT_RC_INTERNAL_ERROR, // Returned when NVIDIA's services are not reachable
+		C.NVAT_RC_RIM_FORBIDDEN,
+		C.NVAT_RC_RIM_INTERNAL_ERROR,
+		C.NVAT_RC_RIM_CONNECTION_ERROR,
+		C.NVAT_RC_OCSP_SERVER_ERROR,
+		C.NVAT_RC_OCSP_FORBIDDEN,
+		C.NVAT_RC_NRAS_FORBIDDEN:
+		return fmt.Errorf("%w: %w", ErrNvatServiceFailure, err)
+	default:
+		return err
+	}
+}
+
+func nvatRangeError(status C.nvat_rc_t) error {
+	switch status / 100 {
+	case 0:
+		return ErrNvatGeneral
+	case 1:
+		return ErrNvatRIM
+	case 2:
+		return ErrNvatOCSP
+	case 3:
+		return ErrNvatPolicy
+	case 4:
+		return ErrNvatSPDM
+	case 5:
+		return ErrNvatGPU
+	case 6:
+		return ErrNvatSwitch
+	case 7:
+		return ErrNvatNRAS
+	case 8:
+		return ErrNvatCertificate
+	default:
+		return ErrNvatUnknown
+	}
 }
 
 func (n *NvatGpuInterface) createRemoteRIMStore() error { // nolint:dupl

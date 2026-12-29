@@ -49,6 +49,7 @@ var (
 	ErrInvalidEvidenceCMWKind     = errors.New("evidence CMW must be a collection")
 	ErrInvalidGPUCMWKind          = errors.New("NVIDIA GPU CMW entry must be a monad")
 	ErrNonceAdjustFunctionMissing = errors.New("nonce adjustment function is missing")
+	ErrNvatServiceFailure         = errors.New("NVAT or NVIDIA service failure")
 )
 
 type Implementation struct {
@@ -179,7 +180,11 @@ func (o *Implementation) AppraiseClaims(
 	if o.nvat != nil {
 		err := o.nvat.VerifyEvidence(hex.EncodeToString(nonce), attestationReport)
 		if err != nil {
-			return result, fault.BadEvidence(fmt.Errorf("failed to verify NVIDIA GPU evidence: %w", err))
+			err = fmt.Errorf("failed to verify NVIDIA GPU evidence: %w", err)
+			if errors.Is(err, ErrNvatServiceFailure) {
+				return result, err
+			}
+			return result, fault.BadEvidence(err)
 		}
 
 		a.TrustVector.Hardware = ear.GenuineHardwareClaim
