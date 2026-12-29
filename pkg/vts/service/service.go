@@ -234,21 +234,13 @@ func (o *TrustedService) GetAttestation(
 	// we are forced to do inexact matching here for now, and leave
 	// it to the attestation schemes to resolve this.
 	matchExactly := false
-	var trustAnchors []*comid.KeyTriple
-	trustAnchors, err = o.getKeyTriples(trustAnchorIDs, storeLabel, matchExactly)
-
+	trustAnchors, err := o.getKeyTriples(trustAnchorIDs, storeLabel, matchExactly)
 	if err != nil {
 		if errors.Is(err, fault.ErrNotFound) {
-			// finalize will be called in the next block
-			o.logger.Warn("no trust anchor in store")
-		} else {
-			return o.finalize(result, err)
+			err = fault.BadEvidence("no trust anchor for %s", toJSON(trustAnchorIDs))
+			setAllClaims(result, ear.CryptoValidationFailedClaim)
+			addPolicyClaim(result, "problem", "no trust anchor for evidence")
 		}
-	}
-	if trustAnchors == nil {
-		err = fault.BadEvidence("no trust anchor for %s", toJSON(trustAnchorIDs))
-		setAllClaims(result, ear.CryptoValidationFailedClaim)
-		addPolicyClaim(result, "problem", "no trust anchor for evidence")
 		return o.finalize(result, err)
 	}
 
@@ -440,6 +432,11 @@ func (o *TrustedService) getKeyTriples(
 	label string,
 	exact bool,
 ) ([]*comid.KeyTriple, error) {
+
+	// Schemes that do not use provisioned trust anchors return no IDs.
+	if len(trustAnchorIDs) == 0 {
+		return nil, nil
+	}
 
 	var keyTriples []*comid.KeyTriple //nolint
 
