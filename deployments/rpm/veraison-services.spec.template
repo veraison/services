@@ -152,6 +152,7 @@ fi
 if [ ! -f %{_sysconfdir}/%{name}/signing/skey.jwk ]; then
     su %{USERNAME} -s "/usr/bin/bash" -c "%{_bindir}/veraison gen-signing-keys"
 fi
+chmod 0400 %{_sysconfdir}/%{name}/signing/*.jwk
 %{_bindir}/veraison -s start-services
 
 %preun
