@@ -14,14 +14,17 @@ entry.
   listen on a particular interface; otherwise, the server will listen on all
   interfaces on the port specified in `server-addr`.
 - `tls` (optional): specifies whether TLS should be used for client
-  connections. Defaults to `true`.
+  connections. Defaults to `false`.
 - `cert`: path to the file containing the certificate that should be
   used by the server if `tls` (see above) is `true`.
 - `cert-key`: path to the file containing the key associated with the
   certificate specified by `server-cert` (see above).
-- `ca-certs` (optional): a list of paths to certificates that will be used
+- `tls-ca-certs` (optional): a list of paths to certificates that will be used
   in addition to system certs during mutual validation with the client when
   `tls` (see above) is `true`.
+- `corim-ca-certs` (optional): a list of paths to CA certificates that will be
+  used to verify signed CoRIMs. System certs are not used for this, so if this
+  is not specified, verification of signed CoRIMs will fail.
 
 ### `ear-signer` configuration
 

@@ -18,10 +18,10 @@ Rego. See [README.opa.md](README.opa.md).
 
 ## Configuration
 
-Configuration for the policy agent is specified under top-level entry
-`po-agent`.
+Configuration for the policy agent is specified under `agent` entry inside the
+top-level entry `policy`.
 
-### `po-agent` configuration
+### `agent` configuration
 
 The following policy agent configuration directives are currently supported:
 

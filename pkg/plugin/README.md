@@ -7,8 +7,8 @@
 Veraison services functionality can be extended via plugins. Extension points
 are defined via interfaces that embed `plugin.IPluggable` interface (which defines
 functionality common to all plugins. `plugin.IPluggable` implementations are
-managed via a `plugin.IManager[I IPluggable]`, which allows obtaining plugin
-implementations either by name or media type.
+loaded via a `plugin.ILoader`, which allows obtaining plugin implementations by
+their type.
 
 Veraison plugin handling is implemented on top of HashiCorp [go-plugin
 framework](https://github.com/hashicorp/go-plugin).
@@ -31,7 +31,7 @@ A plugin implementation must have a unique name, and it may implement custom
 initialization and finalization.
 
 In order to define new extension points (plugin types) for Veraison, one needs
-to define a new interface embedding [`plugin.IPluggable`](./ipluggable.go), and
+to define a new interface embedding [`plugin.IPluggable`](./interfaces.go), and
 provide an RPC channel for that interface.
 
 ```go
@@ -39,11 +39,11 @@ package myplugin
 
 import (
     "net/rpc"
-    "github.com/veraison/pkg/plugin"
-    "github.com/veraison/pkg/plugin/host"
+    "github.com/veraison/services/pkg/plugin"
+    "github.com/veraison/services/pkg/plugin/host"
 )
 
-PluginType = "my-plugin"
+const PluginType = "my-plugin"
 
 type IMyPlugin interface {
     plugin.IPluggable
@@ -56,7 +56,7 @@ var MyPluginRPC = &plugin.RPCChannel[IMyPlugin]{
     GetServer: func(i IMyPlugin) any { return &RPCServer{Impl: i } },
 }
 
-type RPCClient {
+type RPCClient struct {
     client *rpc.Client
 }
 
@@ -94,12 +94,13 @@ here](https://pkg.go.dev/github.com/hashicorp/go-plugin) for further details.
 ## Creating plugins
 
 > :information_source: For the specifics of how to create implementations of the already
-> defined `IEndorsmentHandler` and `IEvidenceHandler` Veraison plugins, [see
-> here](../handler/README.md).
+> defined Veraison plugins, see [here](../../plugins/scheme/README.md) for
+> `scheme.IHandler`, and [here](../endorsement/README.md) for
+> `endorsement.IHandler`.
 
 Plugins are created by implementing the corresponding interface, registering
-this implementation under an appropriate name (matching the name the manager
-will look for on discovery -- see below), and serving the plugin inside
+this implementation under an appropriate type (matching the type that will be
+looked for on discovery -- see below), and serving the plugin inside
 `main()`:
 
 
@@ -107,8 +108,8 @@ will look for on discovery -- see below), and serving the plugin inside
 package main
 
 import (
-    "github.com/veraison/pkg/plugin"
-    "github.com/veraison/pkg/plugin/host"
+    "github.com/veraison/services/pkg/plugin"
+    "github.com/veraison/services/pkg/plugin/host"
 
     "myplugin" // see above
 )
@@ -121,25 +122,25 @@ func (o *Impl) Fini() error { return nil }
 func (o *Impl) Method1() {}
 
 func main() {
-    // "my-plugin" should match what the manager is looking for -- see below
-    myplugin.RegisterImplementation(&Impl{})
+    // registers the implementation with type "my-plugin" -- see above
+    myplugin.RegisterMyPlugin(&Impl{})
     host.Serve()
 }
 ```
 
 ## Discovering and using plugins
 
-In short, you create a manager using `plugin.CreateGoPluginManager`, specifying
-which plugins you want it to manage, and where to look for them, and then
-look up your plugin either via it's name or one of the media types it supports.
+In short, you create a loader using `loader.NewPluginLoader`, specify where to
+look for plugins, and then look up your plugin via its type.
 
 ```go
 package main
 
 import (
-    "github.com/veraison/config"
-    "github.com/veraison/log"
-    "github.com/veraison/plugin/loader"
+    "github.com/veraison/services/pkg/config"
+    "github.com/veraison/services/pkg/log"
+    "github.com/veraison/services/pkg/plugin"
+    "github.com/veraison/services/pkg/plugin/loader"
 
     "myplugin" // see above
 )
@@ -147,13 +148,13 @@ import (
 func main() {
 
     // Read configuration form a file using github.com/spf13/viper
-    v, err := config.ReadRawConfig("", false)
+    v, err := config.ReadRawConfigFromPath("", false)
     if err != nil {
             log.Fatalf("Could not read config sources: %v", err)
     }
 
     // Extract the sub-secition of config related to plugin management
-    subs, err := config.GetSubs(v, "plugin")
+    subs, err := config.GetSubs(v, "plugin", "*plugin-type")
     if err != nil {
             log.Fatal(err)
     }
@@ -164,49 +165,54 @@ func main() {
             log.Fatal(err)
     }
 
-    pluginManager, err := plugin.CreateGoPluginManager(
-            subs["plugin"],
-            "go-plugin-myplugin", // subs["plugin"]["go-plugin-myplugin"] must not be empty
-            pluginConfig,
-            log.Named("plugin"),
+    pluginLoader := loader.NewPluginLoader(log.Named("plugin"))
+    defer pluginLoader.Close()
+
+    // load plugins from the configured directories
+    for _, dir := range subs["plugin"].GetStringSlice("dirs") {
+            if err := pluginLoader.LoadFrom(dir); err != nil {
+                    log.Fatal(err)
+            }
+    }
+
+    for _, loaded := range pluginLoader.Plugins() {
             // plugins must register themselves with type "my-plugin" -- see
             // above.
-            "my-plugins", myplugin.MyPluginRPC)
+            pluggable, ok := loaded.Pluggables()[myplugin.PluginType]
+            if !ok {
+                    continue
+            }
+            impl := pluggable.(myplugin.IMyPlugin)
 
-    var impl myplugin.IMyPlugin
+            params, ok := pluginConfig[impl.GetName()]
+            if !ok {
+                    params = plugin.NewParameters()
+            }
 
-    // look up by name...
-    imp, err = pluginManager.LookupByName("my-implementation")
-    if err != nil {
-            log.Fatal(err)
+            if err := impl.Init(params); err != nil {
+                    log.Fatal(err)
+            }
+
+            // use your plugin
+            impl.Method1()
     }
-
-    // ...or, alternatively, by media type
-    imp, err = pluginManager.LookupByMediaType("test/html")
-    if err != nil {
-            log.Fatal(err)
-    }
-
-    // use your plugin
-    impl.Method1()
 }
 ```
 
 ## Plugin initialization and configuration
 
-Each plugin's `Init()` method is called when the plugin is discovered and
-loaded by the loader. This is the only method of `IPluggable` that gets
-invoked regardless of whether or not a plugin is actually used. This provides
-an opportunity for early one-time initialization of a plugin.
+Each plugin's `Init()` method is called after the plugin has been discovered and
+loaded by the loader. This provides an opportunity for early one-time
+initialization of a plugin.
 
-If `Init()` return an error, this error will be reported  by loader and the
-plugin will not be loaded and will not be available for use later. This,
-however, will not result in process termination, and the loader will continue
-to load other plugins.
+If `Init()` returns an error, this error will be reported and the service will
+fail to start. The exception to this is attestation scheme plugins returning
+`fault.ErrSkippedPlugin`: these will be unloaded and will not be available for
+use later, but other plugins will continue to be loaded.
 
 Plugins can obtain configuration settings by querying `*Parameters` passed to
 their `Init()`. `Parameters` are populated from service configuration. Please
-see the [VTS service documentation](/vts/cmd/vts-service/README.md) for
+see the [VTS service documentation](/cmd/vts-service/README.md) for
 specifics.
 
 For example

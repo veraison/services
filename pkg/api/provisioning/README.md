@@ -3,8 +3,8 @@
 `provisioning-services` is expecting to find the following top-level entries in
 configuration:
 
-- `provisioning`: provisioning service configuration. See [below](#provisioning-service-configuration).
-- `vts`: Veraison Trusted Services backend configuration. See [trustedservices config](/vts/trustedservices/README.md#Configuration).
+- `provisioning`: provisioning service configuration. See [below](#provisioning-configuration).
+- `vts`: Veraison Trusted Services backend configuration. See [trustedservices config](/pkg/vts/README.md#Configuration).
 
 ### `provisioning` configuration
 

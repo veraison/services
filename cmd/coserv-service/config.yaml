@@ -11,6 +11,6 @@ coserv:
 vts:
   server-addr: localhost:50051
   tls: true
-  ca-certs:
+  tls-ca-certs:
       - ../../deployments/docker/src/certs/rootCA.crt
 # vim: set ft=yaml:

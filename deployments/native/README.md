@@ -537,7 +537,8 @@ MySQL/MariaDB or Postgres instead.
 2. Create a user and a database for the deployment, and initialize k-v store
    tables for endorsements, trust anchors, and policies. Subdirectory
    [kvstore-backends](kvstore-backends) contains scripts to automate this step.
-3. Edit `*-store` entires inside `${VERAISON_ROOT}/config/services/config.yaml`
+3. Edit `endorsement-store` and `policy` entries inside
+   `${VERAISON_ROOT}/config/services/config.yaml`
    to comment out the `sqlite3` config, and uncommenting config for the
    relevant driver (`pgx` for Postgres, and `mysql` for MySQL/MariaDB). You may
    also need to edit the uncommented settings to match your set up in the

@@ -14,7 +14,7 @@ Currently the following schemes are implemented:
 - `da-spdm`: Device Attestation token containing SPDM evidence.
 - `nvidia` : NVIDIA Remote Attestation
 - `psa-iot`: Arm Platform Security Architecture attestation.
-- `tmp-enacttrust`: TPM-based attestation for
+- `tpm-enacttrust`: TPM-based attestation for
   [EnactTrust](https://www.enacttrust.com/) security cloud.
 - `sevsnp` : AMD Secure Encrypted Virtualization - Secure Nested Paging,
   details [here](https://www.amd.com/en/developer/sev.html)
@@ -22,7 +22,7 @@ Currently the following schemes are implemented:
 ## Implementing Attestation Scheme Support
 
 > [!NOTE]
-> `example` sub-directory contains a "template" for new scheme boiler plate.
+> `extra/scheme-template` directory contains a "template" for new scheme boiler plate.
 > You can start implementing a new scheme by copying it and filling in the
 > TODO's.
 
@@ -97,7 +97,7 @@ func init() {
 	extMap := extensions.NewMap().Add(comid.ExtTriples, &TriplesValidator{})
 
     for _, profileString := range Descriptor.CorimProfiles {
-        profileID, err := corim.NewProfile(profileString)
+        profileID, err := corim.NewProfileFromString(profileString)
         if err != nil {
             panic(err)
         }
@@ -158,9 +158,9 @@ func init() {
 You do not need to specify all the validator functions listed above -- just the
 ones for the elements you care about for your scheme.
 
-### `scheme.IHander`
+### `scheme.IHandler`
 
-VTS actually expects [`scheme.IHander`](../../pkg/scheme/interfaces.go) to be
+VTS actually expects [`scheme.IHandler`](../../pkg/scheme/interfaces.go) to be
 implemented by plugins. [A wrapper](../../pkg/scheme/implementationwrapper.go)
 provides this based on the `Descriptor` and `Implementation`. This results in a
 simpler, more declarative scheme definition.
@@ -220,9 +220,9 @@ order:
 If a particular `Implementation` does not provide an implementation of one of
 the non-mandatory methods, a default implementation will be used.
 
-Other `IHander` methods (e.g. `GetSupportedVerificationMediaTypes`) are
+Other `IHandler` methods (e.g. `GetSupportedVerificationMediaTypes`) are
 not used during evidence appraisal, but are used elsewhere (e.g. to resolve
-provided evidence to a `IHander` implementation).
+provided evidence to a `IHandler` implementation).
 
 ### Error handling
 
@@ -299,7 +299,7 @@ individual attestation schemes.
 ## Initializing and configuring schemes
 
 Custom one-time initialization may be provided by implementing the (optional)
-`Init(*plugin.Parmeters) error` method on your scheme implementation. Please
+`Init(*plugin.Parameters) error` method on your scheme implementation. Please
 see [plugin documentation](/pkg/plugin/README.md) for details.
 
 Parameter values can be specified namespaced under the (case insensitive)
@@ -317,7 +317,7 @@ does its own building, it will ignore the normal build configuration. Instead,
 you will have to configure this when invoking `delve`:
 
 ```sh
-dlv debug --build-flags "-ldflags '-X github.com/veraison/services/config.SchemeLoader=builtin'"
+dlv debug --build-flags="-tags builtin"
 ```
 
 This will allow you to step into and set break points inside scheme code.

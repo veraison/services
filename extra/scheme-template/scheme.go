@@ -13,7 +13,7 @@ import (
 	"go.uber.org/zap"
 )
 
-var Descriptor = handler.SchemeDescriptor{
+var Descriptor = scheme.Descriptor{
 	Name: "<TODO>",
 	VersionMajor: 1,
 	VersionMinor: 0,
@@ -53,7 +53,7 @@ func (o *Implementation) ValidateComid(c *comid.Comid) error {
 }
 
 func (o *Implementation) ExtractClaims(
-	evidence *appraisal.Evidence,
+	evidence *scheme.Evidence,
 	trustAnchors []*comid.KeyTriple,
 ) (map[string]any, error) {
 	return nil, nil // TODO
