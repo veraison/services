@@ -1,0 +1,15 @@
+name: Update pkg.go.dev when a tag is pushed
+on:
+  push:
+    tags:
+      - v*
+permissions: {}
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      # https://pkg.go.dev/about#adding-a-package
+      - name: Request the new version from the Go module proxy
+        run: |
+          curl -fsS --retry 5 --retry-all-errors --retry-delay 10 \
+            "https://proxy.golang.org/github.com/veraison/services/@v/${GITHUB_REF_NAME}.info"

@@ -16,3 +16,10 @@ jobs:
           TAG="v0.0.$(date +%y%m)00"
           git tag $TAG
           git push origin $TAG
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+      # Tags pushed with GITHUB_TOKEN do not trigger other workflows, so
+      # pkg-go-dev.yml does not run for this one.
+      - name: Request the new version from the Go module proxy
+        run: |
+          curl -fsS --retry 5 --retry-all-errors --retry-delay 10 \
+            "https://proxy.golang.org/github.com/veraison/services/@v/${TAG}.info"
