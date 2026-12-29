@@ -13,7 +13,7 @@ O=${O?output file}
 function rv_query() {
 cat << EOF | diag2cbor.rb
 {
-  / profile /              265: "tag:arm.com,2025:cca_platform#1.0.0",
+  / profile /              265: "tag:arm.com,2025:endorsements/cca_platform#1.0.0",
   / artifact-type /        0: 2, / reference-values /
   / environment-selector / 1: {
     / class / 0: [ [
@@ -31,7 +31,7 @@ EOF
 function ta_query() {
 cat << EOF | diag2cbor.rb
 {
-  / profile /              265: "tag:arm.com,2025:cca_platform#1.0.0",
+  / profile /              265: "tag:arm.com,2025:endorsements/cca_platform#1.0.0",
   / artifact-type /        0: 1, / trust-anchors /
   / environment-selector / 1: {
     / instance / 1: [ 

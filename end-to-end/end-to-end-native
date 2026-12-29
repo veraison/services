@@ -43,9 +43,9 @@ function provision() {
             ;;
         cca)
             corim_files+=("$THIS_DIR/input/cca-endorsements.cbor")
-            media_types+=("application/rim+cbor; profile=\"tag:arm.com,2025:cca_platform#1.0.0\"")
+            media_types+=("application/rim+cbor; profile=\"tag:arm.com,2025:endorsements/cca_platform#1.0.0\"")
             corim_files+=("$THIS_DIR/input/cca-realm-endorsements.cbor")
-            media_types+=("application/rim+cbor; profile=\"tag:arm.com,2025:cca_realm#1.0.0\"")
+            media_types+=("application/rim+cbor; profile=\"tag:arm.com,2025:endorsements/cca_realm#1.0.0\"")
             ;;
         *)
             echo "ERROR: bad SCHEME: $SCHEME"

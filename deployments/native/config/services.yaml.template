@@ -93,7 +93,7 @@ endorsement-store:
           #client-certs:
             #- ""
           #unsigned-coserv: false
-          #profile: "tag:arm.com,2025:cca_platform#1.0.0"
+          #profile: "tag:arm.com,2025:endorsements/cca_platform#1.0.0"
 policy:
   store:
     backend: sql
