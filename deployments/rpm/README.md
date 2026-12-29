@@ -13,7 +13,7 @@ install all dependencies to build an rpm, run
 
 ```sh
 git clone https://github.com/veraison/services.git
-sudo dnf builddep deployments/rpm/veraison.spec.template
+sudo dnf builddep --spec deployments/rpm/veraison-services.spec.template
 ```
 
 ## Building the package

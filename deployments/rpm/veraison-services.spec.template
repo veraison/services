@@ -10,6 +10,7 @@ Source0:        %{name}-%{version}.tar.gz
 Requires:       bash
 Requires:       sqlite > 3.0.0
 Requires:       jose
+Requires:       openssl
 
 BuildRequires:  git
 BuildRequires:  protobuf
@@ -30,6 +31,7 @@ BuildRequires:  jose
 %global PROVISIONING_PORT 9443
 %global VERIFICATION_PORT 8443
 %global MANAGEMENT_PORT 10443
+%global COSERV_PORT 11443
 %global VERAISON_HOST localhost
 
 %description
@@ -39,10 +41,13 @@ This package provides provisioning, verification and management services to impl
 %setup -q -n %{name}-%{version}
 
 %build
+# There is no git repository to get the version from
+export VERAISON_BUILD_VERSION="%{version}"
 export VTS_PORT="%{VTS_PORT}"
 export PROVISIONING_PORT="%{PROVISIONING_PORT}"
 export VERIFICATION_PORT="%{VERIFICATION_PORT}"
 export MANAGEMENT_PORT="%{MANAGEMENT_PORT}"
+export COSERV_PORT="%{COSERV_PORT}"
 export VERAISON_HOST="%{VERAISON_HOST}"
 export VERAISON_BIN_SUBDIR="%{_bindir}"
 export VERAISON_CERTS_SUBDIR="%{_sysconfdir}/%{name}/certs"
@@ -63,7 +68,6 @@ mkdir -p $GOPATH/bin
 export PATH=$GOPATH/bin:${PATH}
 go install google.golang.org/protobuf/cmd/protoc-gen-go
 go install google.golang.org/grpc/cmd/protoc-gen-go-grpc
-go install github.com/mitchellh/protoc-gen-go-json
 mkdir -p $DEPLOYMENT_DEST
 make -C deployments/native quick-deploy
 
@@ -76,6 +80,7 @@ cp -a $DEPLOYMENT_DEST/* %{buildroot}/
 %dir %{_sysconfdir}/%{name}
 %dir %{_sysconfdir}/%{name}/config
 %dir %{_sysconfdir}/%{name}/config/cocli
+%dir %{_sysconfdir}/%{name}/config/corim-store
 %dir %{_sysconfdir}/%{name}/config/evcli
 %dir %{_sysconfdir}/%{name}/config/pocli
 %dir %{_sysconfdir}/%{name}/config/services
@@ -84,30 +89,40 @@ cp -a $DEPLOYMENT_DEST/* %{buildroot}/
 %dir %{_datarootdir}/%{name}
 %dir %{_datarootdir}/%{name}/stores
 %dir %{_localstatedir}/log/%{name}
+%dir %{_bindir}/schemes
+%dir %{_bindir}/stores
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/cocli
+%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/corim-store
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/evcli
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/pocli
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/veraison
-%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/store-amd-kds-coserv.plugin
-%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/scheme-arm-cca.plugin
-%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/store-nvidia-coserv.plugin
-%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/scheme-psa-iot.plugin
-%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/scheme-sevsnp.plugin
-%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/scheme-tpm-enacttrust.plugin
+%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/schemes/scheme-arm-cca.plugin
+%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/schemes/scheme-da-spdm.plugin
+%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/schemes/scheme-psa-iot.plugin
+%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/schemes/scheme-sevsnp.plugin
+%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/schemes/scheme-tpm-enacttrust.plugin
+%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/stores/store-amd-kds-coserv.plugin
+%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/stores/store-corim-store.plugin
+%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/stores/store-coserv-broker.plugin
+%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/stores/store-nvidia-coserv.plugin
+%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/coserv-service
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/management-service
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/provisioning-service
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/verification-service
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/vts-service
 %config(noreplace) %{_sysconfdir}/%{name}/config/cocli/config.yaml
+%config(noreplace) %{_sysconfdir}/%{name}/config/corim-store/config.yaml
 %config(noreplace) %{_sysconfdir}/%{name}/config/evcli/config.yaml
 %config(noreplace) %{_sysconfdir}/%{name}/config/pocli/config.yaml
 %config(noreplace) %{_sysconfdir}/%{name}/config/services/config.yaml
 %{_datarootdir}/%{name}/stores/store.sql
 %{_datarootdir}/%{name}/stores/po-store.sql
+%{_unitdir}/veraison-coserv.service
 %{_unitdir}/veraison-management.service
 %{_unitdir}/veraison-provisioning.service
 %{_unitdir}/veraison-verification.service
 %{_unitdir}/veraison-vts.service
+%{_userunitdir}/veraison-coserv.service
 %{_userunitdir}/veraison-management.service
 %{_userunitdir}/veraison-provisioning.service
 %{_userunitdir}/veraison-verification.service
@@ -132,7 +147,7 @@ if [ ! -f %{_sysconfdir}/%{name}/certs/rootCA.crt ]; then
     su %{USERNAME} -s "/usr/bin/bash" -c "%{_bindir}/veraison -f gen-service-certs localhost,@@-service,$(hostname -f)"
 fi
 if [ ! -f %{_sysconfdir}/%{name}/signing/skey.jwk ]; then
-    su %{USERNAME} -s "/usr/bin/bash" -c "%{_bindir}/veraison gen-signing-key"
+    su %{USERNAME} -s "/usr/bin/bash" -c "%{_bindir}/veraison gen-signing-keys"
 fi
 %{_bindir}/veraison -s start-services
 
