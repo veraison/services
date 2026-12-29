@@ -77,12 +77,6 @@ func (o *Implementation) Init(params *plugin.Parameters) error {
 	return err
 }
 
-func (o *Implementation) GetTrustAnchorIDs(
-	evidence *scheme.Evidence,
-) ([]*comid.Environment, error) {
-	return nil, nil
-}
-
 func (o *Implementation) GetReferenceValueIDs(
 	trustAnchors []*comid.KeyTriple,
 	claims map[string]any,
