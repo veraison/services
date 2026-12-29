@@ -22,6 +22,9 @@ entry.
 - `tls-ca-certs` (optional): a list of paths to certificates that will be used
   in addition to system certs during mutual validation with the client when
   `tls` (see above) is `true`.
+- `corim-ca-certs` (optional): a list of paths to CA certificates that will be
+  used to verify signed CoRIMs. System certs are not used for this, so if this
+  is not specified, verification of signed CoRIMs will fail.
 
 ### `ear-signer` configuration
 

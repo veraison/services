@@ -1,19 +1,16 @@
 # KV Store
 
-The key-values (KV) store is Veraison storage layer.  It is used for both
-endorsements and trust anchors.
+The key-values (KV) store is Veraison storage layer.  It is used for policies.
 
 It is intentionally "dumb": we assume that the filtering smarts are provided by
-the plugins.
+the policy store.
 
-The key is a string synthesised deterministically from a structured endorsement
-/ trust anchor "identifier".  It is formatted according to a custom URI format
--- [see below](#uri-format)).
+The key is a string consisting of the tenant id, scheme, and policy name
+delimited by colons -- [see policy store key](/pkg/policy/README.md#policy-store-key).
 
-The value is an array of JSON strings each containing an endorsement or trust
-anchor data associated with that key.  The data is opaque to the KV store and
-varies depending on the attestation format.  The only invariant enforced by the
-KV store is that it is valid JSON.
+The value is an array of JSON strings each containing a version of the policy
+associated with that key.  The data is opaque to the KV store.  The only
+invariant enforced by the KV store is that it is valid JSON.
 
 The `IKVStore` interface defines the required methods for storing, fetching and
 deleting KV objects.  Note that (for the moment) there is no method for
@@ -58,8 +55,7 @@ Currently, `memory` backend does not support any configuration.
 #### `sql` backend configuration
 
 > [!NOTE]
-> `sqlite3`, the default driver for the backend, is unsuitable for
-> production or performance testing.
+> `sqlite3` driver is unsuitable for production or performance testing.
 
 - `driver`: The name of the golang SQL driver. Veraison currently includes the
   following drivers: `sqlite3`, `mysql` (MySQL and MariaDB), and `pgx`
@@ -81,7 +77,7 @@ Currently, `memory` backend does not support any configuration.
 > `max_connections`, like all settings above, is specific to the
 > store for which it is being configured. This means that the total maximum
 > number of connections Veraison will try to open is the sum of the
-> `max_connections` values for all three stores (`30` by default).
+> `max_connections` values for all services that use the store.
 
 ## Alternative SQL drivers
 
@@ -101,52 +97,8 @@ import _ "github.com/mattn/go-sqlite3"
 ## SQL schemas
 
 ```sql
-CREATE TABLE endorsements (
-  kv_key text NOT NULL,
-  kv_val text NOT NULL
-);
-
-CREATE TABLE trust_anchors (
-  kv_key text NOT NULL,
-  kv_val text NOT NULL
-);
-
 CREATE TABLE policies (
   kv_key text NOT NULL,
   kv_val text NOT NULL
 );
 ```
-
-## URI format
-
-```abnf
-scheme ":" authority path-absolute
-```
-
-where:
-
-* `scheme` encodes the attestation format (e.g., "psa", "tcg-dice",
-"tpm-enacttrust", "open-dice", "tcg-tpm", etc.)
-* `authority` encodes the tenant
-* `path-absolute` encodes the parts of the key, identified positionally.  Missing optional parts are encoded as empty path segments.
-
-Attestation technology specific code (i.e., plugins) must provide their own synthesis functions.
-
-### Examples
-
-PSA
-
-* Trust Anchor ID
-  * `psa-iot://`TenantID.Fmt()`/`ImplID.Fmt()`/`InstID.Fmt()`
-* Software ID (Model is optional)
-  * `psa-iot://`TenantID.Fmt()`/`ImplID.Fmt()`/`Model.Fmt()
-  * `psa-iot://`TenantID.Fmt()`/`ImplID.Fmt()`/`
-
-
-EnactTrust TPM
-
-* Trust Anchor ID
-  * `tpm-enacttrust://`TenantID.Fmt()`/`NodeID.Fmt()
-* Software ID
-  * `tpm-enacttrust://`TenantID.Fmt()`/`NodeID.Fmt()
-
