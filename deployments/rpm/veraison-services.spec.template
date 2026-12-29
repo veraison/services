@@ -11,6 +11,7 @@ Requires:       bash
 Requires:       sqlite > 3.0.0
 Requires:       jose
 Requires:       openssl
+Recommends:     libnvat
 
 BuildRequires:  git
 BuildRequires:  protobuf
@@ -21,6 +22,7 @@ BuildRequires:  openssl
 BuildRequires:  jq
 BuildRequires:  golang >= 1.23.0
 BuildRequires:  jose
+BuildRequires:  libnvat-devel
 
 %define debug_package %{nil}
 
@@ -98,6 +100,7 @@ cp -a $DEPLOYMENT_DEST/* %{buildroot}/
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/veraison
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/schemes/scheme-arm-cca.plugin
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/schemes/scheme-da-spdm.plugin
+%attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/schemes/scheme-nvidia.plugin
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/schemes/scheme-psa-iot.plugin
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/schemes/scheme-sevsnp.plugin
 %attr(0755, %{USERNAME}, %{GROUPNAME}) %{_bindir}/schemes/scheme-tpm-enacttrust.plugin
