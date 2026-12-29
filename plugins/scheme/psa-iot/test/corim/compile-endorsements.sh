@@ -5,7 +5,7 @@
 set -euo pipefail
 
 THIS_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
-SCRIPT_DIR="$THIS_DIR/../../../../scripts"
+SCRIPT_DIR="$THIS_DIR/../../../../../scripts"
 SRC_DIR="$THIS_DIR/src"
 
 echo "Generating CoRIMs"

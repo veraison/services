@@ -4,7 +4,7 @@
 set -euo pipefail
 
 THIS_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
-SCRIPT_DIR=$(realpath "$THIS_DIR/../../../../scripts")
+SCRIPT_DIR=$(realpath "$THIS_DIR/../../../../../scripts")
 SRC_DIR="$THIS_DIR/src"
 EVIDENCE_DIR=$(realpath "$THIS_DIR/../evidence")
 
