@@ -14,6 +14,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	ratsdtoken "github.com/veraison/ratsd-token"
+	"github.com/veraison/services/pkg/fault"
 	"github.com/veraison/services/pkg/plugin"
 )
 
@@ -89,6 +90,20 @@ func TestImplementationAppraiseClaimsReturnsVerificationFailure(t *testing.T) {
 	require.NotNil(t, result)
 	require.Error(t, err)
 	require.ErrorContains(t, err, "failed to verify NVIDIA GPU evidence")
+	require.ErrorIs(t, err, fault.ErrBadEvidence)
+}
+
+func TestImplementationAppraiseClaimsReturnsServiceFailure(t *testing.T) {
+	impl := NewImplementation()
+	impl.nvat = failingGpuEvidenceVerifier{err: ErrNvatServiceFailure}
+
+	_, err := impl.AppraiseClaims(map[string]any{
+		attestationReportClaimName: []byte("attestation report"),
+		nonceClaimName:             []byte("nonce"),
+	}, nil)
+
+	require.ErrorIs(t, err, ErrNvatServiceFailure)
+	require.NotErrorIs(t, err, fault.ErrBadEvidence)
 }
 
 func TestAdjustNonceMissingFunction(t *testing.T) {

@@ -5,6 +5,7 @@
 package nvidia
 
 import (
+	"crypto/x509"
 	"fmt"
 	"os"
 
@@ -52,6 +53,17 @@ func (o NvatOptions) Valid() error {
 
 	if o.VerifierMode == REMOTE && o.ServiceToken == "" {
 		return fmt.Errorf("service token is required")
+	}
+
+	// Validate CA trust file directly as the NVAT does it on first use
+	if o.CaTrustFile != "" {
+		pem, err := os.ReadFile(o.CaTrustFile)
+		if err != nil {
+			return fmt.Errorf("reading CA trust file: %w", err)
+		}
+		if !x509.NewCertPool().AppendCertsFromPEM(pem) {
+			return fmt.Errorf("no PEM certificates in CA trust file %q", o.CaTrustFile)
+		}
 	}
 
 	logger.Infof("NVAT option VerifierMode=%q\n", o.VerifierMode)

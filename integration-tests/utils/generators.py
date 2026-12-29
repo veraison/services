@@ -1,6 +1,7 @@
 # Copyright 2023-2026 Contributors to the Veraison project.
 # SPDX-License-Identifier: Apache-2.0
 import ast
+import base64
 import json
 import os
 import shutil
@@ -288,6 +289,38 @@ def sign_corim(unsigned_corim_path, signed_corim_path):
         f'--output={signed_corim_path}'
     )
     run_command(sign_cmd, 'sign CoRIM')
+
+
+def generate_nvidia_evidence(test):
+    os.makedirs(f'{GENDIR}/evidence', exist_ok=True)
+
+    evidence = test.test_vars['evidence']
+    sample = 'good' if evidence == 'badsig' else evidence
+    with open(f'data/claims/nvidia.{sample}.json') as fh:
+        report = json.load(fh)
+    if evidence == 'badsig':
+        raw = bytearray(base64.b64decode(report[0]['evidence']))
+        raw[300] ^= 1
+        report[0]['evidence'] = base64.b64encode(raw).decode()
+    gpu_evidence = base64.urlsafe_b64encode(json.dumps(report).encode()).decode().rstrip('=')
+
+    nonce = base64.urlsafe_b64encode(bytes.fromhex(report[0]['nonce'])).decode()
+
+    cmw = json.dumps({
+        'nv-gpu-evidence': [
+            'application/vnd.veraison.nvidia-gpu-evidence+json',
+            gpu_evidence,
+        ],
+    })
+    token = {
+        'eat_profile': 'tag:github.com,2024:veraison/ratsd',
+        'eat_nonce': nonce.rstrip('='),
+        'cmw': base64.b64encode(cmw.encode()).decode(),
+    }
+    with open(f'{GENDIR}/evidence/nvidia.{evidence}.json', 'w') as wfh:
+        json.dump(token, wfh)
+
+    return nonce
 
 
 def generate_psa_evidence_token(claims_file, key_file, token_file):

@@ -24,6 +24,7 @@ variables:
     psa.p1: application/psa-attestation-token
     cca._: application/eat-collection; profile="http://arm.com/CCA-SSD/1.0.0"
     enacttrust._: application/vnd.enacttrust.tpm-evidence
+    nvidia._: application/eat-ucs+json; eat_profile="tag:github.com,2024:veraison/ratsd"
   keys:
     ec.p256: ec.p256
     bad: ec.p256.alt

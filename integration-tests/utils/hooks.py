@@ -84,6 +84,15 @@ def setup_freshness_check_fail(test, variables):
         generate_endorsements(test)
     generate_evidence_from_test(test)
 
+def setup_nvidia(test, variables):
+    variables['evidence-content-type'] = test.common_vars['evidence-content-types']['nvidia._']
+    signed_nonce = generate_nvidia_evidence(test)
+    if test.test_vars['nonce'] == 'signed':
+        variables['nonce-value'] = signed_nonce
+    else:
+        _set_nonce(test, variables)
+
+
 def _set_content_types(test, variables):
     scheme = test.test_vars['scheme']
     profile = test.test_vars['profile']

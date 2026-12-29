@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func nvatIntegrationTestOptions() NvatOptions {
@@ -67,4 +69,17 @@ func TestNvatGpuInterfaceVerifyEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to verify NVIDIA GPU evidence: %v", err)
 	}
+}
+
+func TestNewVerificationError(t *testing.T) {
+	connectionErr := newVerificationError(103)
+	assert.ErrorIs(t, connectionErr, ErrNvatRIM)
+	assert.ErrorIs(t, connectionErr, ErrNvatServiceFailure)
+
+	// same range, but caused by the evidence
+	measurementErr := newVerificationError(108)
+	assert.ErrorIs(t, measurementErr, ErrNvatRIM)
+	assert.NotErrorIs(t, measurementErr, ErrNvatServiceFailure)
+
+	assert.ErrorIs(t, newVerificationError(999), ErrNvatUnknown)
 }

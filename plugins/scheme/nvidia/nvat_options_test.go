@@ -6,7 +6,10 @@ package nvidia
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestDefaultNvatOptions(t *testing.T) {
@@ -98,4 +101,17 @@ func TestNvatOptionsValidFailures(t *testing.T) {
 	if err := opts.Valid(); err == nil {
 		t.Fatal("expected error for missing service token")
 	}
+}
+
+func TestNvatOptionsValidCaTrustFile(t *testing.T) {
+	dir := t.TempDir()
+	opts := NvatOptions{
+		VerifierMode: LOCAL,
+		CaTrustFile:  filepath.Join(dir, "missing.pem"),
+	}
+	require.ErrorIs(t, opts.Valid(), os.ErrNotExist)
+
+	opts.CaTrustFile = filepath.Join(dir, "empty.pem")
+	require.NoError(t, os.WriteFile(opts.CaTrustFile, nil, 0o600))
+	require.ErrorContains(t, opts.Valid(), "no PEM certificates")
 }
