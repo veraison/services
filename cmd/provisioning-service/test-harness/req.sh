@@ -6,17 +6,18 @@ set -o pipefail
 set -eux
 
 T=${T?must be set in the environment to one of psa, tpm-enacttrust.}
-B=${B?must be set in the environment to one of trustanchor or refvalue.}
 
-CORIM_FILE=corim-${T}-${B}.cbor
-CORIM_FILE=corim-${T}-${B}.cbor
+THIS_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
+SCHEME_DIR="$THIS_DIR/../../../plugins/scheme"
 
 if [ "${T}" == "psa" ]
 then
-	CONTENT_TYPE='Content-Type: application/corim-unsigned+cbor; profile="http://arm.com/psa/iot/1"'
+	CORIM_FILE="$SCHEME_DIR/psa-iot/test/corim/corim-psa-valid.cbor"
+	CONTENT_TYPE='Content-Type: application/rim+cbor; profile="tag:arm.com,2025:psa#1.0.0"'
 elif [ "${T}" == "tpm-enacttrust" ];
 then
-	CONTENT_TYPE='Content-Type: application/corim-unsigned+cbor; profile="http://enacttrust.com/veraison/1.0.0"'
+	CORIM_FILE="$SCHEME_DIR/tpm-enacttrust/test/corim/corim-enacttrust-valid.cbor"
+	CONTENT_TYPE='Content-Type: application/rim+cbor; profile="https://enacttrust.com/veraison/1.0.0"'
 else
 	echo "unknown type ${T}"
 	exit 1
@@ -28,4 +29,4 @@ curl --include \
 	--header "${CONTENT_TYPE}" \
 	--header "Accept: application/vnd.veraison.provisioning-session+json" \
 	--request POST \
-	https://localhost:8888/endorsement-provisioning/v1/submit
+	https://localhost:9443/endorsement-provisioning/v1/submit
