@@ -25,7 +25,7 @@ base64url_encode() {
 function rv_query() {
 cat << EOF | diag2cbor.rb | base64url_encode
 {
-  / profile / 0: "tag:arm.com,2025:cca_platform#1.0.0",
+  / profile / 0: "tag:arm.com,2025:endorsements/cca_platform#1.0.0",
   / query /   1: {
     / artifact-type /         0: 2, / reference-values /
     / environment-selector /  1: {
@@ -46,7 +46,7 @@ EOF
 function ta_query() {
 cat << EOF | diag2cbor.rb | base64url_encode
 {
-  / profile / 0: "tag:arm.com,2025:cca_platform#1.0.0",
+  / profile / 0: "tag:arm.com,2025:endorsements/cca_platform#1.0.0",
   / query /   1: {
     / artifact-type /         0: 1, / trust-anchors /
     / environment-selector /  1: {
@@ -68,5 +68,5 @@ fi
 
 curl https://${HOST}:11443/endorsement-distribution/v1/coserv/$q -s \
   --insecure \
-  --header "Accept: application/coserv+${FMT}; profile=\"tag:arm.com,2023:cca_platform#1.0.0\"" \
+  --header "Accept: application/coserv+${FMT}; profile=\"tag:arm.com,2025:endorsements/cca_platform#1.0.0\"" \
   | cbor-edn cbor2diag

@@ -32,7 +32,7 @@ endorsement-store:
           # If true then only accepts unsigned coserv
           unsigned-coserv: false
           # CoSERV profile
-          profile: "tag:arm.com,2025:cca_platform#1.0.0"
+          profile: "tag:arm.com,2025:endorsements/cca_platform#1.0.0"
 ```
 
 >Note: active-plugins and enable-broker need to be kept in sync, if coserv-broker is removed from active-plugins

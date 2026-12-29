@@ -121,12 +121,12 @@ def _set_cca_content_types(test, variables):
     # Set platform and realm content types
     if corim_type == 'signed':
         # Use signed content types
-        platform_ct = 'application/rim+cose; profile="tag:arm.com,2025:cca_platform#1.0.0"'
-        realm_ct = 'application/rim+cose; profile="tag:arm.com,2025:cca_realm#1.0.0"'
+        platform_ct = 'application/rim+cose; profile="tag:arm.com,2025:endorsements/cca_platform#1.0.0"'
+        realm_ct = 'application/rim+cose; profile="tag:arm.com,2025:endorsements/cca_realm#1.0.0"'
     else:
         # Use unsigned content types
-        platform_ct = 'application/rim+cbor; profile="tag:arm.com,2025:cca_platform#1.0.0"'
-        realm_ct = 'application/rim+cbor; profile="tag:arm.com,2025:cca_realm#1.0.0"'
+        platform_ct = 'application/rim+cbor; profile="tag:arm.com,2025:endorsements/cca_platform#1.0.0"'
+        realm_ct = 'application/rim+cbor; profile="tag:arm.com,2025:endorsements/cca_realm#1.0.0"'
     
     variables['platform-en-content-type'] = platform_ct
     variables['realm-en-content-type'] = realm_ct

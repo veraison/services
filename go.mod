@@ -41,7 +41,7 @@ require (
 	github.com/veraison/apiclient v0.4.1-0.20260916152747-a064c3fc0e5a
 	github.com/veraison/ccatoken v1.4.1-0.20261215114408-98e4b3fe6e16
 	github.com/veraison/cmw v0.3.0
-	github.com/veraison/corim v1.1.3-0.20261211120901-7b6ad9383c88
+	github.com/veraison/corim v1.1.3-0.20261214144006-27157ad2472f
 	github.com/veraison/corim-store v0.3.1-0.20261211140036-6ec2371a40a1
 	github.com/veraison/da v0.0.0-20260902105205-bdc14504b673
 	github.com/veraison/ear v1.1.4-0.20261119072842-b53f0e7248ca

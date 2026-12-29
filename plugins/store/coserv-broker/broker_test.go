@@ -39,9 +39,9 @@ var (
 		"y":   "4Etl6SRW2YiLUrN5vfvVHuhp7x8PxltmWWlbbM4IFyM",
 	}
 	testES256KeyPrivateD       = "870MB6gfuTJ4HtUnUvYMyJpr5eUZNP4Bk43bVdj3eAE"
-	signedCCAPlatformProfile   = `application/coserv+cose; profile="tag:arm.com,2025:cca_platform#1.0.0"`
-	unSignedCCAPlatformProfile = `application/coserv+cbor; profile="tag:arm.com,2025:cca_platform#1.0.0"`
-	ccaPlatformProfile         = "tag:arm.com,2025:cca_platform#1.0.0"
+	signedCCAPlatformProfile   = `application/coserv+cose; profile="tag:arm.com,2025:endorsements/cca_platform#1.0.0"`
+	unSignedCCAPlatformProfile = `application/coserv+cbor; profile="tag:arm.com,2025:endorsements/cca_platform#1.0.0"`
+	ccaPlatformProfile         = "tag:arm.com,2025:endorsements/cca_platform#1.0.0"
 )
 
 // Helper: returns CBOR representation of JWK test public key

@@ -19,11 +19,11 @@ var (
 	//go:embed test/corim/corim-cca-platform-bad-refval-mfg-cfg.cbor
 	corimCcaPlatformBadRefvalMfgCfg []byte
 
-	//go:embed test/corim/corim-cca-platform-bad-refval-mkey-string.cbor
-	corimCcaPlatformBadRefvalMkeyString []byte
-
 	//go:embed test/corim/corim-cca-platform-bad-refval-mkey.cbor
 	corimCcaPlatformBadRefvalMkey []byte
+
+	//go:embed test/corim/corim-cca-platform-bad-refval-mkey-string.cbor
+	corimCcaPlatformBadRefvalMkeyString []byte
 
 	//go:embed test/corim/corim-cca-platform-bad-refval-no-digests.cbor
 	corimCcaPlatformBadRefvalNoDigests []byte
