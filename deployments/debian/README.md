@@ -32,8 +32,7 @@ cd services/deployments/debian
 make deb
 ```
 
-This will create
-`${PACKAGE_DEST}/veraison_deb_package/veraison_VERSION_ARCH.deb`, where `VERSION`
+This will create `${PACKAGE_DEST}/veraison_VERSION_ARCH.deb`, where `VERSION`
 is the Veraison version as reported by the
 [`get-veraison-version`](../../scripts/get-veraison-version) script, and `ARCH` is
 the architecture of your system as reported by `dpkg --print-architecture`.

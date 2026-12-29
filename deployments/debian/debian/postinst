@@ -12,7 +12,7 @@ if [ "$1" = "configure" ]; then
 		echo "Group $VERAISON_GROUP already exists."
 	fi
 
-	if [ ! "$(getent passwd setrofim)" ]; then
+	if [ ! "$(getent passwd "$VERAISON_USER")" ]; then
 		useradd --system --gid "$VERAISON_GROUP" --no-create-home \
 			--shell /bin/false "$VERAISON_USER"
 	else

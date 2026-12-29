@@ -47,7 +47,8 @@ function create_deb() {
 	_check_installed envsubst
 
 	local work_dir=${1:-/tmp}
-	local arch; arch="$(dpkg --print-architecture)"
+	# GOARCH is used as the ARCH when building cross platform
+	local arch; arch="${GOARCH:-$(dpkg --print-architecture)}"
 	local pkg_dir=${work_dir}/veraison_${_version}_${arch}
 
 	set -a
@@ -60,6 +61,7 @@ function create_deb() {
 	export PROVISIONING_HOST=$VERAISON_HOST
 	export VERIFICATION_HOST=$VERAISON_HOST
 	export MANAGEMENT_HOST=$VERAISON_HOST
+	export COSERV_HOST=$VERAISON_HOST
 
 	export GOOS=linux
 
@@ -70,6 +72,7 @@ function create_deb() {
 	cp "${_deb_src}"/{postinst,prerm} "${pkg_dir}/DEBIAN/"
 	chmod 0775 "${pkg_dir}"/DEBIAN/{postinst,prerm}
 	export _VERAISON_VERSION=${_version}
+	export _VERAISON_ARCH=${arch}
 	envsubst < "${_deb_src}/control.template" > "${pkg_dir}/DEBIAN/control"
 
 	dpkg --build "${pkg_dir}"

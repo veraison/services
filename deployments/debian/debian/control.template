@@ -1,6 +1,7 @@
 Package: veraison-services
 Version: ${_VERAISON_VERSION}
 Maintainer: Veraison Project <veraison-project@confidentialcomputing.io>
-Architecture: amd64
+Architecture: ${_VERAISON_ARCH}
+Depends: sqlite3, jose, openssl
 Homepage: https://github.com/veraison
 Description: Attestation verification services

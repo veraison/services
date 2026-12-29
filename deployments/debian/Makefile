@@ -14,4 +14,4 @@ deb:
 
 .PHONY: really-clean
 really-clean:
-	rm -rf $(PACKAGE_DEST)/veraison-deb-package
+	rm -rf $(PACKAGE_DEST)/veraison_*_*
