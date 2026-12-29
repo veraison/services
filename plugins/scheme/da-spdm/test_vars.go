@@ -7,9 +7,6 @@ package da_spdm
 import _ "embed"
 
 var (
-	//go:embed test/evidence/da-spdm-good.cbor
-	daSpdmGood []byte
-
 	//go:embed test/corim/corim-da-bad-group-set.cbor
 	corimDaBadGroupSet []byte
 
@@ -25,11 +22,11 @@ var (
 	//go:embed test/corim/corim-da-bad-multiple-values.cbor
 	corimDaBadMultipleValues []byte
 
-	//go:embed test/corim/corim-da-bad-no-class.cbor
-	corimDaBadNoClass []byte
-
 	//go:embed test/corim/corim-da-bad-no-class-id.cbor
 	corimDaBadNoClassId []byte
+
+	//go:embed test/corim/corim-da-bad-no-class.cbor
+	corimDaBadNoClass []byte
 
 	//go:embed test/corim/corim-da-bad-no-name.cbor
 	corimDaBadNoName []byte
@@ -39,4 +36,7 @@ var (
 
 	//go:embed test/corim/corim-da-ref.cbor
 	corimDaRef []byte
+
+	//go:embed test/evidence/da-spdm-good.cbor
+	daSpdmGood []byte
 )
