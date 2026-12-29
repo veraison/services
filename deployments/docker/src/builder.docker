@@ -82,7 +82,6 @@ RUN go mod download &&\
     go install github.com/golang/mock/mockgen@v1.7.0-rc.1 &&\
     go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.26 &&\
     go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.1 &&\
-    go install github.com/mitchellh/protoc-gen-go-json@v1.1.0 &&\
     go install github.com/veraison/cocli@v0.1.0 &&\
     go install github.com/veraison/evcli/v2@0e253e8 &&\
     go install github.com/veraison/pocli@v0.2.0 &&\

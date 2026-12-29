@@ -17,7 +17,6 @@ plugins may be installed via `go install`:
 ```bash
 go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.28
 go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.2
-go install github.com/mitchellh/protoc-gen-go-json@latest
 ```
 
 `corim-store` executable is used to initialized the endorsements store. This

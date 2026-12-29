@@ -1,6 +1,5 @@
 # This config file assumes the service is being run directly from its build
-# location and that the stores have need initialized under /tmp/ (this is done
-# automatically if run via  ./run-vts script.
+# location and that the policy store has been initialized as /tmp/po-store.sql.
 plugin:
   dirs:
     - ../../plugins/bin/scheme/
