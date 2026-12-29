@@ -27,6 +27,12 @@ The SDK is optional when installing the package. The NVIDIA scheme is disabled b
 default unless it is configured, and only then requires the SDK's library
 (`libnvat`).
 
+## Certificates and signing keys
+
+Veraison generates a root CA, service certificates and signing keys on
+installation under `/opt/veraison/certs` and `/opt/veraison/signing`, unless they
+already exist. You can use them directly or replace them with your own.
+
 ## Building the package
 
 The location where the package will be built is specified with `PACKAGE_DEST`

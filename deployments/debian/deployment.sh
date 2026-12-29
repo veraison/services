@@ -69,9 +69,12 @@ function create_deb() {
 	rm -rf "${pkg_dir}"
 	"${_repo_root}/deployments/native/deployment.sh" -S quick-init-all
 
+	# Every installation must have its own keys, postinst generates them.
+	rm -f "${pkg_dir}${VERAISON_ROOT}"/{certs,signing}/*
+
 	mkdir -p "${pkg_dir}/DEBIAN"
-	cp "${_deb_src}"/{postinst,prerm} "${pkg_dir}/DEBIAN/"
-	chmod 0775 "${pkg_dir}"/DEBIAN/{postinst,prerm}
+	cp "${_deb_src}"/{postinst,prerm,postrm} "${pkg_dir}/DEBIAN/"
+	chmod 0775 "${pkg_dir}"/DEBIAN/{postinst,prerm,postrm}
 	export _VERAISON_VERSION=${_version}
 	export _VERAISON_ARCH=${arch}
 	envsubst < "${_deb_src}/control.template" > "${pkg_dir}/DEBIAN/control"
