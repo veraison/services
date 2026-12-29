@@ -9,20 +9,19 @@ To create a new attestation scheme:
    following conventions in mind:
    - `SchemeName` ought to be in all caps, with underscores separating words,
      e.g. `"MY_SCHEME"`
-   - `GOPKG` should contain the scheme name in all lower case with dashes
-     instead of underscores, e.g.
+   - The new subdirectory should be named with the scheme name in all lower
+     case with dashes instead of underscores, e.g.
 
-        GOPKG := github.com/veraison/services/scheme/my-scheme
+        plugins/scheme/my-scheme
 
      (note: Go automatically translates dashes to underscores in package names
      when parsing source, so your source  files should specify package as
      `package my_scheme`).
-   - The name of the plugin executable should be the same name as `GOPKG` but
+   - The name of the plugin executable will be the same as the subdirectory but
      prefixed with `scheme-` (this is to distinguish from CoSERV backend
      plugins) and use `.plugin` extension, e.g.
 
-        PLUGIN := ../../bin/scheme-my-plugin.plugin
+        plugins/bin/scheme/scheme-my-scheme.plugin
 
-3. Update `plugins/scheme/Makefile` with a `SUBDIR` entry for your scheme.
-4. Update `pkg/plugin/builtin/plugins.go` with an entry for your scheme (see
+3. Update `pkg/plugin/loader/builtin_plugins.go` with an entry for your scheme (see
    existing entries there for an example).

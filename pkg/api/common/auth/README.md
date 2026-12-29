@@ -91,13 +91,13 @@ auth:
 
 ```go
 "github.com/gin-gonic/gin"
-"github.com/veraison/services/auth"
-"github.com/veraison/services/config"
-"github.com/veraison/services/log"
+"github.com/veraison/services/pkg/api/common/auth"
+"github.com/veraison/services/pkg/config"
+"github.com/veraison/services/pkg/log"
 
 func main() {
     // Load authroizer config.
-	v, err := config.ReadRawConfig(*config.File, false)
+	v, err := config.ReadRawConfigFromPath(config.File(), false)
 	if err != nil {
 		log.Fatalf("Could not read config: %v", err)
 	}

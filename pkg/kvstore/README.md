@@ -23,7 +23,7 @@ terminating the underlying DB are also exposed.
 This package contains two implementations of the `IKVStore`:
 
 1. `SQL`, supporting different SQL engines (e.g., SQLite, PostgreSQL, etc. --
-   [see below](#sql-drivers)),
+   [see below](#alternative-sql-drivers)),
 1. `Memory`, a thread-safe in-memory associative array intended for testing.
 
 A `New` method can be used to create either of these from a `Config` object.
@@ -44,10 +44,11 @@ Note: in a config file, `kvstore` configuration will typically be namespaced
 under the name of a particular store instance, e.g.
 
 ```yaml
-ta-store:
-  backend: sql
-  sql:
-    driver: sqlite3
+policy:
+  store:
+    backend: sql
+    sql:
+      driver: sqlite3
 ```
 
 #### `memory` backend configuration

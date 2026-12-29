@@ -28,7 +28,7 @@ make rpm
 This will create the following RPM package
 `${PACKAGE_DEST}/veraison_VERSION_ARCH/rpmbuild/RPMS/ARCH/veraison-VERSION.FLA.ARCH.rpm`
 where `VERSION` is the Veraison version as reported by the
-[`get-veraison-version`](../scripts/get-veraison-version) script,
+[`get-veraison-version`](../../scripts/get-veraison-version) script,
 `ARCH` is the architecture of your system as reported by `arch`, and
 `FLA` is the distro flavor such as el8 and el9.
 

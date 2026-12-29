@@ -31,7 +31,7 @@ A plugin implementation must have a unique name, and it may implement custom
 initialization and finalization.
 
 In order to define new extension points (plugin types) for Veraison, one needs
-to define a new interface embedding [`plugin.IPluggable`](./ipluggable.go), and
+to define a new interface embedding [`plugin.IPluggable`](./interfaces.go), and
 provide an RPC channel for that interface.
 
 ```go
@@ -39,11 +39,11 @@ package myplugin
 
 import (
     "net/rpc"
-    "github.com/veraison/pkg/plugin"
-    "github.com/veraison/pkg/plugin/host"
+    "github.com/veraison/services/pkg/plugin"
+    "github.com/veraison/services/pkg/plugin/host"
 )
 
-PluginType = "my-plugin"
+const PluginType = "my-plugin"
 
 type IMyPlugin interface {
     plugin.IPluggable
@@ -56,7 +56,7 @@ var MyPluginRPC = &plugin.RPCChannel[IMyPlugin]{
     GetServer: func(i IMyPlugin) any { return &RPCServer{Impl: i } },
 }
 
-type RPCClient {
+type RPCClient struct {
     client *rpc.Client
 }
 
@@ -107,8 +107,8 @@ will look for on discovery -- see below), and serving the plugin inside
 package main
 
 import (
-    "github.com/veraison/pkg/plugin"
-    "github.com/veraison/pkg/plugin/host"
+    "github.com/veraison/services/pkg/plugin"
+    "github.com/veraison/services/pkg/plugin/host"
 
     "myplugin" // see above
 )
@@ -122,7 +122,7 @@ func (o *Impl) Method1() {}
 
 func main() {
     // "my-plugin" should match what the manager is looking for -- see below
-    myplugin.RegisterImplementation(&Impl{})
+    myplugin.RegisterMyPlugin(&Impl{})
     host.Serve()
 }
 ```
@@ -206,7 +206,7 @@ to load other plugins.
 
 Plugins can obtain configuration settings by querying `*Parameters` passed to
 their `Init()`. `Parameters` are populated from service configuration. Please
-see the [VTS service documentation](/vts/cmd/vts-service/README.md) for
+see the [VTS service documentation](/cmd/vts-service/README.md) for
 specifics.
 
 For example

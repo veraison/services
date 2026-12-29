@@ -5,12 +5,12 @@
 package main
 
 import (
-	"github.com/veraison/services/handler"
-	"github.com/veraison/services/plugin"
-	scheme "github.com/veraison/services/scheme/<TODO>"
+	"github.com/veraison/services/pkg/plugin/host"
+	"github.com/veraison/services/pkg/scheme"
+	self "github.com/veraison/services/plugins/scheme/<TODO>"
 )
 
 func main() {
-	handler.RegisterSchemeImplementation(scheme.Descriptor, scheme.NewImplementation())
-	plugin.Serve()
+	scheme.RegisterImplementation(self.Descriptor, self.NewImplementation())
+	host.Serve()
 }

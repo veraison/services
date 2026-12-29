@@ -287,7 +287,7 @@ cocli comid create \
 ```
 
 The public key, which we previously created, has to be copied into the
-[`comid-psa-ta.json`](end-to-end/input/src/comid-psa-ta.json) file into the
+[`comid-psa-ta.json`](input/src/comid-psa-ta.json) file into the
 `verification-keys` field. We do this using `jq` command above, but you can just
 use your favorite text editor. The modified file is saved under
 `$WORK_DIR/comid-pa-ta.json`.
@@ -300,7 +300,7 @@ implementation of the immutable PSA RoT. Veraison uses this claim to locate the
 details of the PSA RoT implementation. The Implementation ID is also found in
 the Evidence claims.
 
-[comid-psa-ta.json](end-to-end/input/src/comid-psa-ta.json):
+[comid-psa-ta.json](input/src/comid-psa-ta.json):
 
 ```json
 {
@@ -371,7 +371,7 @@ Four fields are worth mentioning, namely
    the Evidence, represents a hash of the invariant software component in
    memory at startup time.
 
-[comid-psa-refval.json](end-to-end/input/src/comid-psa-refval.json):
+[comid-psa-refval.json](input/src/comid-psa-refval.json):
 
 ```json
 {
@@ -491,7 +491,7 @@ cocli corim create \
 	--output $WORK_DIR/psa-corim.cbor
 ```
 
-The content of the [`corim-psa.json`](end-to-end/input/src/corim-psa.json) file is
+The content of the [`corim-psa.json`](input/src/corim-psa.json) file is
 shown below. It indicates the attestation Evidence profile being used and other
 meta-data.
 
@@ -607,7 +607,7 @@ Two inputs are necessary to create the PSA attestation token, namely
 - A private key to sign the token.
 
 We are using the following claims, in JSON format, encoded in the file
-[`$VERASON_SRC/end-to-end/input/src/psa-evidence.json`](end-to-end/input/src/psa-evidence.json).
+[`$VERASON_SRC/end-to-end/input/src/psa-evidence.json`](input/src/psa-evidence.json).
 Note that the combination of the `psa-instance-id` and the
 `psa-implementation-id` is used to identify the key. The `signer-id` contains
 the hash of the public key used to sign the software/firmware. These concepts
@@ -617,7 +617,7 @@ https://datatracker.ietf.org/doc/draft-tschofenig-rats-psa-token/
 Note that the content of the evidence needs to correspond to the endorsements.
 Omitting claims or software components will cause verification failures.
 
-[`psa-evidence.json`](end-to-end/input/src/psa-evidence.json):
+[`psa-evidence.json`](input/src/psa-evidence.json):
 ```json
 {
   "eat-profile": "http://arm.com/psa/2.0.0",

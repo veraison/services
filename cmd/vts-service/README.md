@@ -3,12 +3,14 @@
 `vts-services` is expecting to find the following top-level entries in
 configuration:
 
-- `store`: trust anchor store configuration. See [kvstore config](/pkg/endorsement/README.md#Configuration).
-- `policy`: polic configuration. See [kvstore config](#policy-confiuration).
+- `endorsement-store`: endorsements and trust anchor store configuration. See [endorsement store config](/pkg/endorsement/README.md#Configuration).
+- `policy`: policy configuration.
+  - `store`: policy store configuration. See [kvstore config](/pkg/kvstore/README.md#kv-store-configuration).
+  - `agent`: policy agent configuration. See [policy config](/pkg/policy/README.md#Configuration).
 - `plugin`: plugin manager configuration. See [plugin config](#plugin-configuration).
 - `vts` (optional): Veraison Trusted Services backend configuration. See [trustedservices config](/pkg/vts/README.md#vts-configuration).
 - `logging` (optional): Logging configuration. See [logging config](/pkg/log/README.md#Configuration).
-- `ear-signer`: Attestation Result signing configuration. See [signer config](/pkg/vts//README.md#ear-signer-configuration).
+- `ear-signer`: Attestation Result signing configuration. See [signer config](/pkg/vts/README.md#ear-signer-configuration).
 - `scheme` (optional): Scheme-specific configuration. See below.
 
 #### `plugin` configuration
@@ -42,18 +44,13 @@ schemes).
 Any `scheme` sub-entry that doesn't correspond to a known scheme name will be
 ignored.
 
-### `policy` configuration
-
-- `store`: policy store configuration. See [kvstore config](/pkg/kvstore/README.md#Configuration).
-- `agent` (optional): policy agent configuration. See [policy config](/pkg/policy/README.md#Configuration).
-
 ### Config files
 
 There are two config files in this directory:
 
 - `config.yaml` is designed to be used when running `vts-service` directly form
   this directory. This is no longer supported (use the [native
-  deployment](../../../deployments/native/README.md) instead). It is kept for
+  deployment](/deployments/native/README.md) instead). It is kept for
   illustrative purposes only.
 - `config-docker.yaml` this is the file that is designed to be used when running
   inside the debug docker container. See [debugging docker
@@ -65,27 +62,30 @@ There are two config files in this directory:
 ### Example
 
 ```yaml
-ta-store:
-  backend: sql
-  sql:
-    driver: sqlite3
-    datasource: ta-store.sql
-en-store:
-  backend: sql
-  sql:
-    driver: sqlite3
-    datasource: en-store.sql
-po-store:
-  backend: sql
-  sql:
-    driver: sqlite3
-    datasource: po-store.sql
-po-agent:
+endorsement-store:
+  coserv:
+    signer:
+      alg: ES256
+      key: ./skey.jwk
+    max-expiry: 5 mins
+  active-plugins:
+    - corim-store
+  plugin-parameters:
+    corim-store:
+      dbms: sqlite3
+      dsn: store.sql
+policy:
+  store:
+    backend: sql
+    sql:
+      driver: sqlite3
+      datasource: po-store.sql
+  agent:
     backend: opa
 plugin:
-  backend: go-plugin
-  go-plugin:
-    folder: ../../plugins/bin/
+  dirs:
+    - ../../plugins/bin/scheme/
+    - ../../plugins/bin/store/
 vts:
   server-addr: 127.0.0.1:50051
 ear-signer:
