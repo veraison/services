@@ -73,7 +73,6 @@ source $VERAISON_SRC/deployments/docker/env.bash
 # For native deployment
 export VERAISON_ROOT=~/veraison-deployment/ # default location
 source $VERAISON_ROOT/env/env.bash
-
 ```
 
 ## Veraison
@@ -91,13 +90,17 @@ following command:
 veraison start
 ```
 
+It may take a few seconds for all the services to be online, especially if
+Keycloak is used for authentication.
+
 To check the status of the database use the following command:
 
 ```sh
 veraison check-stores
 ```
 
-Of course, after the initial installation, the database will be empty. The
+Of course, after the initial installation, the database will be empty, and the
+command will report `no match found`. The
 provisioning of reference values, trust anchors and endorsements will be
 explained below and those will be stored in the database. If you haven't
 created attestation keys yet, first look at the next section otherwise skip it.
@@ -121,7 +124,7 @@ https://github.com/veraison/services/tree/main/deployments/docker#debugging for
 more detailed instructions on how to debug a specific service.
 
 For native deployment, debug output can be enabled by changing the log level
-inside `${VERAISON_ROOT}/config/sevices/config.yaml`. For this to take effect,
+inside `${VERAISON_ROOT}/config/services/config.yaml`. For this to take effect,
 the services will need to be restarted, `veraison stop && veraison start`.
 
 Sometimes it is necessary to remove the content of the database. In this case,
@@ -230,8 +233,8 @@ and supports several subcommands:
 - `corim` to create, display, sign, and verify CoRIMs
 
 See also the [detailed
-documentation](https://github.com/veraison/corim/blob/main/cocli/README.md) in the
-`github.com/veraison/corim` repository.
+documentation](https://github.com/veraison/cocli/blob/main/README.md) in the
+`github.com/veraison/cocli` repository.
 
 The `cocli` tool is part of Veraison deployment, and, provided you've sourced
 `env.bash`/`env.zsh`, should be aliased in your shell with appropriate
@@ -249,8 +252,8 @@ progress.
 The payloads are encoded in CBOR.
 
 In the subsequent steps, we will create the CBOR-based payloads for submission
-to Veraison using a RESTful API. Hence, we will have to create a CoMID for the
-reference value and a CoTS for the trust anchor.
+to Veraison using a RESTful API. Hence, we will have to create one CoMID for
+the reference values and one for the trust anchor.
 
 The command line tool, `cocli`, uses so-called templates as input to generate
 the CBOR files. For completeness, the JSON files are shown below.
@@ -290,7 +293,7 @@ The public key, which we previously created, has to be copied into the
 [`comid-psa-ta.json`](input/src/comid-psa-ta.json) file into the
 `verification-keys` field. We do this using `jq` command above, but you can just
 use your favorite text editor. The modified file is saved under
-`$WORK_DIR/comid-pa-ta.json`.
+`$WORK_DIR/comid-psa-ta.json`.
 
 Search for the `BEGIN PUBLIC KEY` section in the JSON file below. The UEID
 field contains information about the specific instance of the device and serves
@@ -326,11 +329,9 @@ the Evidence claims.
         "environment": {
           "class": {
             "id": {
-              "type": "psa.impl-id",
+              "type": "bytes",
               "value": "YWNtZS1pbXBsZW1lbnRhdGlvbi1pZC0wMDAwMDAwMDE="
-            },
-            "vendor": "ACME",
-            "model": "RoadRunner"
+            }
           },
           "instance": {
             "type": "ueid",
@@ -340,7 +341,7 @@ the Evidence claims.
         "verification-keys": [
           {
             "type": "pkix-base64-key",
-            "value": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEOq7AxYePubv1b3bhcszgwycyDKDBvIRL400LA4xoJWB5dU4DPiTbzFTjKXJCzO3oKitDv8RB260WMNhItGJQbg==\n-----END PUBLIC KEY-----"
+            "value": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEMKBCTNIcKUSDii11ySs3526iDZ8A\niTo7Tu6KPAqv7D7gS2XpJFbZiItSs3m9+9Ue6GnvHw/GW2ZZaVtszggXIw==\n-----END PUBLIC KEY-----"
           }
         ]
       }
@@ -357,17 +358,15 @@ Because of the relationship to the software component contained in the Evidence
 consult also Section 4.4.1 of
 https://datatracker.ietf.org/doc/draft-tschofenig-rats-psa-token/.
 
-Four fields are worth mentioning, namely
+Three fields are worth mentioning, namely
 
- - Label: The Label, which corresponds to the Measurement Type in the Evidence,
-   is short string representing the role of this software component, such as
+ - name: The name, which corresponds to the Measurement Type in the Evidence,
+   is a short string representing the role of this software component, such as
    "BL" or "PRoT".
- - Version: The Version is the issued software version in the form of a text
-   string.
- - Signer-ID: The Signer ID is the hash of a signing authority public key for
-   the software component. This can be used by a Verifier to ensure the
+ - cryptokeys: The Signer ID, which is the hash of a signing authority public
+   key for the software component. This is used by the Verifier to ensure the
    components were signed by an expected trusted source.
- - digests: The Digests field, which corresponds to the Measurement Value in
+ - digests: The digests field, which corresponds to the Measurement Value in
    the Evidence, represents a hash of the invariant software component in
    memory at startup time.
 
@@ -380,99 +379,73 @@ Four fields are worth mentioning, namely
     "id": "43BBE37F-2E61-4B33-AED3-53CFF1428B16",
     "version": 0
   },
-  "entities": [
-    {
-      "name": "ACME Ltd.",
-      "regid": "https://acme.example",
-      "roles": [
-        "tagCreator",
-        "creator",
-        "maintainer"
-      ]
-    }
-  ],
   "triples": {
     "reference-values": [
       {
         "environment": {
           "class": {
             "id": {
-              "type": "psa.impl-id",
+              "type": "bytes",
               "value": "YWNtZS1pbXBsZW1lbnRhdGlvbi1pZC0wMDAwMDAwMDE="
-            },
-            "vendor": "ACME",
-            "model": "RoadRunner"
+            }
           }
         },
-        "measurement": {
-          "key": {
-            "type": "psa.refval-id",
-            "value": {
-              "label": "BL",
-              "version": "2.1.0",
-              "signer-id": "rLsRx+TaIXIFUjzkzhokWuGiOa48a/2eeHH35di66Gs="
-            }
-          },
-          "value": {
-            "digests": [
-              "sha-256;h0KPxSKAPTEGXnvOPPA/5HUJZjHl4Hu9eg/eYMTPJcc="
-            ]
-          }
-        }
-      },
-      {
-        "environment": {
-          "class": {
-            "id": {
-              "type": "psa.impl-id",
-              "value": "YWNtZS1pbXBsZW1lbnRhdGlvbi1pZC0wMDAwMDAwMDE="
+        "measurements": [
+          {
+            "key": {
+              "type": "string",
+              "value": "psa.software-component"
             },
-            "vendor": "ACME",
-            "model": "RoadRunner"
-          }
-        },
-        "measurement": {
-          "key": {
-            "type": "psa.refval-id",
             "value": {
-              "label": "PRoT",
-              "version": "1.3.5",
-              "signer-id": "rLsRx+TaIXIFUjzkzhokWuGiOa48a/2eeHH35di66Gs="
+              "cryptokeys": [
+                {
+                  "type": "bytes",
+                  "value": "rLsRx+TaIXIFUjzkzhokWuGiOa48a/2eeHH35di66Gs="
+                }
+              ],
+              "digests": [
+                [1, "h0KPxSKAPTEGXnvOPPA_5HUJZjHl4Hu9eg_eYMTPJcc"]
+              ],
+              "name": "BL"
             }
           },
-          "value": {
-            "digests": [
-              "sha-256;AmOCmYm2/ZVPcrqvL8ZLwuLwHWktTecphuqAj26ZgT8="
-            ]
-          }
-        }
-      },
-      {
-        "environment": {
-          "class": {
-            "id": {
-              "type": "psa.impl-id",
-              "value": "YWNtZS1pbXBsZW1lbnRhdGlvbi1pZC0wMDAwMDAwMDE="
+          {
+            "key": {
+              "type": "string",
+              "value": "psa.software-component"
             },
-            "vendor": "ACME",
-            "model": "RoadRunner"
-          }
-        },
-        "measurement": {
-          "key": {
-            "type": "psa.refval-id",
             "value": {
-              "label": "ARoT",
-              "version": "0.1.4",
-              "signer-id": "rLsRx+TaIXIFUjzkzhokWuGiOa48a/2eeHH35di66Gs="
+              "cryptokeys": [
+                {
+                  "type": "bytes",
+                  "value": "rLsRx+TaIXIFUjzkzhokWuGiOa48a/2eeHH35di66Gs="
+                }
+              ],
+              "digests": [
+                [1, "AmOCmYm2_ZVPcrqvL8ZLwuLwHWktTecphuqAj26ZgT8"]
+              ],
+              "name": "PRoT"
             }
           },
-          "value": {
-            "digests": [
-              "sha-256;o6XnFfDMV0pzw/m+u2vCTzL/1bZ7OHJEwskJ2neaFHg="
-            ]
+          {
+            "key": {
+              "type": "string",
+              "value": "psa.software-component"
+            },
+            "value": {
+              "cryptokeys": [
+                {
+                  "type": "bytes",
+                  "value": "rLsRx+TaIXIFUjzkzhokWuGiOa48a/2eeHH35di66Gs="
+                }
+              ],
+              "digests": [
+                [1, "o6XnFfDMV0pzw_m-u2vCTzL_1bZ7OHJEwskJ2neaFHg"]
+              ],
+              "name": "ARoT"
+            }
           }
-        }
+        ]
       }
     ]
   }
@@ -485,7 +458,7 @@ CoRIM using the following command:
 
 ```sh
 cocli corim create \
-	--template $VERASON_SRC/end-to-end/input/src/corim-psa.json \
+	--template $VERAISON_SRC/end-to-end/input/src/corim-psa.json \
 	--comid $WORK_DIR/comid-psa-refval.cbor \
 	--comid $WORK_DIR/comid-psa-ta.cbor \
 	--output $WORK_DIR/psa-corim.cbor
@@ -497,90 +470,38 @@ meta-data.
 
 ```json
 {
-  "corim-id": "5c57e8f4-46cd-421b-91c9-08cf93e13cfc",
-  "profile": "http://arm.com/psa/iot/1",
-  "validity": {
-    "not-before": "2021-12-31T00:00:00Z",
-    "not-after": "2025-12-31T00:00:00Z"
-  }
+  "corim-id": "00000000-0000-0001-p5a1-000000000001",
+  "profile": {"type": "uri", "value": "tag:arm.com,2025:psa#1.0.0"}
 }
 ```
 
 The CoRIM file can be submitted to Veraison using the following command:
 
 ```sh
+cocli corim submit \
      --corim-file $WORK_DIR/psa-corim.cbor \
-     --media-type 'application/corim-unsigned+cbor; profile="http://arm.com/psa/iot/1"'
+     --media-type 'application/rim+cbor; profile="tag:arm.com,2025:psa#1.0.0"'
 ```
 
 By dumping the Veraison database with the `veraison stores` command we can see
 the correctly entered entries:
 
-```json
-TRUST ANCHORS:
---------------
-{
-  "scheme": "PSA_IOT",
-  "type": "trust anchor",
-  "subType": "",
-  "attributes": {
-    "PSA_IOT.hw-model": "RoadRunner",
-    "PSA_IOT.hw-vendor": "ACME",
-    "PSA_IOT.iak-pub": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEOq7AxYePubv1b3bhcszgwycyDKDBvIRL400LA4xoJWB5dU4DPiTbzFTjKXJCzO3oKitDv8RB260WMNhItGJQbg==\n-----END PUBLIC KEY-----",
-    "PSA_IOT.impl-id": "YWNtZS1pbXBsZW1lbnRhdGlvbi1pZC0wMDAwMDAwMDE=",
-    "PSA_IOT.inst-id": "Ac7rrnuJJ6MiflMDz14PH3s0u1Qq1yUKwD+83jbsLxUI"
-  }
-}
-
-ENDORSEMENTS:
--------------
-{
-  "scheme": "PSA_IOT",
-  "type": "reference value",
-  "subType": "PSA_IOT.sw-component",
-  "attributes": {
-    "PSA_IOT.hw-model": "RoadRunner",
-    "PSA_IOT.hw-vendor": "ACME",
-    "PSA_IOT.impl-id": "YWNtZS1pbXBsZW1lbnRhdGlvbi1pZC0wMDAwMDAwMDE=",
-    "PSA_IOT.measurement-desc": "sha-256",
-    "PSA_IOT.measurement-type": "BL",
-    "PSA_IOT.measurement-value": "h0KPxSKAPTEGXnvOPPA/5HUJZjHl4Hu9eg/eYMTPJcc=",
-    "PSA_IOT.signer-id": "rLsRx+TaIXIFUjzkzhokWuGiOa48a/2eeHH35di66Gs=",
-    "PSA_IOT.version": "2.1.0"
-  }
-}
-{
-  "scheme": "PSA_IOT",
-  "type": "reference value",
-  "subType": "PSA_IOT.sw-component",
-  "attributes": {
-    "PSA_IOT.hw-model": "RoadRunner",
-    "PSA_IOT.hw-vendor": "ACME",
-    "PSA_IOT.impl-id": "YWNtZS1pbXBsZW1lbnRhdGlvbi1pZC0wMDAwMDAwMDE=",
-    "PSA_IOT.measurement-desc": "sha-256",
-    "PSA_IOT.measurement-type": "PRoT",
-    "PSA_IOT.measurement-value": "AmOCmYm2/ZVPcrqvL8ZLwuLwHWktTecphuqAj26ZgT8=",
-    "PSA_IOT.signer-id": "rLsRx+TaIXIFUjzkzhokWuGiOa48a/2eeHH35di66Gs=",
-    "PSA_IOT.version": "1.3.5"
-  }
-}
-{
-  "scheme": "PSA_IOT",
-  "type": "reference value",
-  "subType": "PSA_IOT.sw-component",
-  "attributes": {
-    "PSA_IOT.hw-model": "RoadRunner",
-    "PSA_IOT.hw-vendor": "ACME",
-    "PSA_IOT.impl-id": "YWNtZS1pbXBsZW1lbnRhdGlvbi1pZC0wMDAwMDAwMDE=",
-    "PSA_IOT.measurement-desc": "sha-256",
-    "PSA_IOT.measurement-type": "ARoT",
-    "PSA_IOT.measurement-value": "o6XnFfDMV0pzw/m+u2vCTzL/1bZ7OHJEwskJ2neaFHg=",
-    "PSA_IOT.signer-id": "rLsRx+TaIXIFUjzkzhokWuGiOa48a/2eeHH35di66Gs=",
-    "PSA_IOT.version": "0.1.4"
-  }
-}
 ```
+ENDORSEMENTS & TRUST ANCHORS:
+-----------------------------
+┌────┬────────┬───────────┬────────────────────────────────────────────────┬───────────┬─────────────────────────────────────────────────────────────────────────┐
+│ ID │ ACTIVE │   LABEL   │                     SOURCE                     │    TYPE   │                               ENVIRONMENT                               │
+├────┼────────┼───────────┼────────────────────────────────────────────────┼───────────┼─────────────────────────────────────────────────────────────────────────┤
+│    │        │           │ manifest: 00000000-0000-0001-p5a1-000000000001 │           │ class: 61636d652d696d706c656d656e746174696f6e2d69642d303030303030303031 │
+│  1 │ true   │ 0/PSA_IOT │ module: 366d0a0a-5988-45ed-8488-2f2a544f6242   │ attest    │ instance: Ac7rrnuJJ6MiflMDz14PH3s0u1Qq1yUKwD-83jbsLxUI                  │
+│    │        │           │                                                │           │                                                                         │
+│  1 │ true   │ 0/PSA_IOT │ manifest: 00000000-0000-0001-p5a1-000000000001 │ reference │ class: 61636d652d696d706c656d656e746174696f6e2d69642d303030303030303031 │
+│    │        │           │ module: 43bbe37f-2e61-4b33-aed3-53cff1428b16   │           │                                                                         │
+└────┴────────┴───────────┴────────────────────────────────────────────────┴───────────┴─────────────────────────────────────────────────────────────────────────┘
 
+POLICIES:
+-------------
+```
 
 ## Manually Creating Attestation Evidence
 
@@ -607,7 +528,7 @@ Two inputs are necessary to create the PSA attestation token, namely
 - A private key to sign the token.
 
 We are using the following claims, in JSON format, encoded in the file
-[`$VERASON_SRC/end-to-end/input/src/psa-evidence.json`](input/src/psa-evidence.json).
+[`$VERAISON_SRC/end-to-end/input/src/psa-evidence.json`](input/src/psa-evidence.json).
 Note that the combination of the `psa-instance-id` and the
 `psa-implementation-id` is used to identify the key. The `signer-id` contains
 the hash of the public key used to sign the software/firmware. These concepts
@@ -682,7 +603,7 @@ If successful, it will return the list of claims:
 ```
 >> "my-token.cbor" verified
 >> embedded claims:
-{"eat-profile":http://arm.com/psa/2.0.0,"psa-client-id":1,"psa-security-lifecycle":12288,"psa-implementation-id":"UFFSU1RVVldQUVJTVFVWV1BRUlNUVVZXUFFSU1RVVlc=","psa-boot-seed":"3q2+796tvu/erb7v3q2+796tvu/erb7v3q2+796tvu8=","psa-software-components":[{"measurement-type":"BL","measurement-value":"AAECBAABAgQAAQIEAAECBAABAgQAAQIEAAECBAABAgQ=","signer-id":"UZIA/1GSAP9RkgD/UZIA/1GSAP9RkgD/UZIA/1GSAP8="},{"measurement-type":"PRoT","measurement-value":"BQYHCAUGBwgFBgcIBQYHCAUGBwgFBgcIBQYHCAUGBwg=","signer-id":"UZIA/1GSAP9RkgD/UZIA/1GSAP9RkgD/UZIA/1GSAP8="}],"psa-nonce":"QUp8F0FBs9DpodKK8xUg8NQimf6sQAfe2J1ormzZLxk=","psa-instance-id":"AaChoqOgoaKjoKGio6ChoqOgoaKjoKGio6ChoqOgoaKj","psa-verification-service-indicator":https://psa-verifier.org}
+{"eat-profile":"http://arm.com/psa/2.0.0","psa-client-id":1,"psa-security-lifecycle":12288,"psa-implementation-id":"YWNtZS1pbXBsZW1lbnRhdGlvbi1pZC0wMDAwMDAwMDE=","psa-boot-seed":"3q2+796tvu/erb7v3q2+796tvu/erb7v3q2+796tvu8=","psa-software-components":[{"measurement-type":"BL","measurement-value":"h0KPxSKAPTEGXnvOPPA/5HUJZjHl4Hu9eg/eYMTPJcc=","version":"2.1.0","signer-id":"rLsRx+TaIXIFUjzkzhokWuGiOa48a/2eeHH35di66Gs="},{"measurement-type":"PRoT","measurement-value":"AmOCmYm2/ZVPcrqvL8ZLwuLwHWktTecphuqAj26ZgT8=","version":"1.3.5","signer-id":"rLsRx+TaIXIFUjzkzhokWuGiOa48a/2eeHH35di66Gs="},{"measurement-type":"ARoT","measurement-value":"o6XnFfDMV0pzw/m+u2vCTzL/1bZ7OHJEwskJ2neaFHg=","version":"0.1.4","signer-id":"rLsRx+TaIXIFUjzkzhokWuGiOa48a/2eeHH35di66Gs="}],"psa-nonce":"QUp8F0FBs9DpodKK8xUg8NQimf6sQAfe2J1ormzZLxk=","psa-instance-id":"Ac7rrnuJJ6MiflMDz14PH3s0u1Qq1yUKwD+83jbsLxUI","psa-verification-service-indicator":"https://psa-verifier.org"}
 ```
 
 The `psa check` subcommand verifies the digital signature over the supplied PSA
@@ -693,7 +614,18 @@ To test it against the Verifier, the `psa verify-as` subcommand is used.
 It has two modes, namely one where the tool acts as an Attester and another
 mode where it acts as a Relying Party. The Relying Party mode uses the
 previously generated PSA token as input while the Attester mode creates the PSA
-attestation token on-the-fly.
+attestation token on-the-fly. Veraison services only accept provided nonces if
+`allow-client-nonce` is enabled, otherwise they return `403 Forbidden`. In the
+Docker deployment this is enabled by default, the native deployment must be
+explicitly deployed with it:
+
+```sh
+ALLOW_CLIENT_NONCE=true make -C $VERAISON_SRC native-deploy
+```
+
+Or for an existing native deployment, set `allow-client-nonce: true` inside
+`${VERAISON_ROOT}/config/services/config.yaml` and restart the services. Enable
+this option only if the attester cannot reach the verifier services directly.
 
 Below, we use the Relying Party mode:
 
@@ -711,7 +643,7 @@ the header containing the signing algorithm and other information. The second
 part is the signed payload, and the last part is the digital signature itself.
 
 ```
-eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJlYXIudmVyaWZpZXItaWQiOnsiYnVpbGQiOiJOL0EiLCJkZXZlbG9wZXIiOiJWZXJhaXNvbiBQcm9qZWN0In0sImVhdF9ub25jZSI6IkZlaUJMMFlzMHl2WGlCYkFGTXMxT0hEWFh0dzA4UkdxX1NFU0pkU2FYUHNLazJBOF9BcnVMNDVaOFFxdWtUOG8iLCJlYXRfcHJvZmlsZSI6InRhZzpnaXRodWIuY29tLDIwMjM6dmVyYWlzb24vZWFyIiwiaWF0IjoxNzA2MDIzOTc5LCJzdWJtb2RzIjp7IlBTQV9JT1QiOnsiZWFyLmFwcHJhaXNhbC1wb2xpY3ktaWQiOiJwb2xpY3k6UFNBX0lPVCIsImVhci5zdGF0dXMiOiJhZmZpcm1pbmciLCJlYXIudHJ1c3R3b3J0aGluZXNzLXZlY3RvciI6eyJjb25maWd1cmF0aW9uIjowLCJleGVjdXRhYmxlcyI6MiwiZmlsZS1zeXN0ZW0iOjAsImhhcmR3YXJlIjoyLCJpbnN0YW5jZS1pZGVudGl0eSI6MiwicnVudGltZS1vcGFxdWUiOjIsInNvdXJjZWQtZGF0YSI6MCwic3RvcmFnZS1vcGFxdWUiOjJ9LCJlYXIudmVyYWlzb24uYW5ub3RhdGVkLWV2aWRlbmNlIjp7ImVhdC1wcm9maWxlIjoiaHR0cDovL2FybS5jb20vcHNhLzIuMC4wIiwicHNhLWJvb3Qtc2VlZCI6IjNxMis3OTZ0dnUvZXJiN3YzcTIrNzk2dHZ1L2VyYjd2M3EyKzc5NnR2dTg9IiwicHNhLWNsaWVudC1pZCI6MSwicHNhLWltcGxlbWVudGF0aW9uLWlkIjoiWVdOdFpTMXBiWEJzWlcxbGJuUmhkR2x2YmkxcFpDMHdNREF3TURBd01ERT0iLCJwc2EtaW5zdGFuY2UtaWQiOiJBYzdycm51Sko2TWlmbE1EejE0UEgzczB1MVFxMXlVS3dEKzgzamJzTHhVSSIsInBzYS1ub25jZSI6IkZlaUJMMFlzMHl2WGlCYkFGTXMxT0hEWFh0dzA4UkdxL1NFU0pkU2FYUHNLazJBOC9BcnVMNDVaOFFxdWtUOG8iLCJwc2Etc2VjdXJpdHktbGlmZWN5Y2xlIjoxMjI4OCwicHNhLXNvZnR3YXJlLWNvbXBvbmVudHMiOlt7Im1lYXN1cmVtZW50LXR5cGUiOiJCTCIsIm1lYXN1cmVtZW50LXZhbHVlIjoiaDBLUHhTS0FQVEVHWG52T1BQQS81SFVKWmpIbDRIdTllZy9lWU1UUEpjYz0iLCJzaWduZXItaWQiOiJyTHNSeCtUYUlYSUZVanpremhva1d1R2lPYTQ4YS8yZWVISDM1ZGk2NkdzPSIsInZlcnNpb24iOiIyLjEuMCJ9LHsibWVhc3VyZW1lbnQtdHlwZSI6IlBSb1QiLCJtZWFzdXJlbWVudC12YWx1ZSI6IkFtT0NtWW0yL1pWUGNycXZMOFpMd3VMd0hXa3RUZWNwaHVxQWoyNlpnVDg9Iiwic2lnbmVyLWlkIjoickxzUngrVGFJWElGVWp6a3pob2tXdUdpT2E0OGEvMmVlSEgzNWRpNjZHcz0iLCJ2ZXJzaW9uIjoiMS4zLjUifSx7Im1lYXN1cmVtZW50LXR5cGUiOiJBUm9UIiwibWVhc3VyZW1lbnQtdmFsdWUiOiJvNlhuRmZETVYwcHp3L20rdTJ2Q1R6TC8xYlo3T0hKRXdza0oybmVhRkhnPSIsInNpZ25lci1pZCI6InJMc1J4K1RhSVhJRlVqemt6aG9rV3VHaU9hNDhhLzJlZUhIMzVkaTY2R3M9IiwidmVyc2lvbiI6IjAuMS40In1dLCJwc2EtdmVyaWZpY2F0aW9uLXNlcnZpY2UtaW5kaWNhdG9yIjoiaHR0cHM6Ly9wc2EtdmVyaWZpZXIub3JnIn19fX0.r85Kv2iRZvQ2mIn70YKKfYF4apv7lhXdoiqao0Z6UlltXifDig9mPDLMvI4JKXKhlumzRZN3kCR54pcJBuCasw
+eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJlYXJfc3RhdHVzIjoiYWZmaXJtaW5nIiwiZWFyX3ZlcmlmaWVyX2lkIjp7ImRldmVsb3BlciI6IlZlcmFpc29uIFByb2plY3QiLCJidWlsZCI6IjAuMC4wLXVua25vd24ifSwiZWF0X25vbmNlIjoiUVVwOEYwRkJzOURwb2RLSzh4VWc4TlFpbWY2c1FBZmUySjFvcm16Wkx4ayIsImVhdF9wcm9maWxlIjoidGFnOmlldGYub3JnLDIwMjY6cmF0cy9lYXIjMDQiLCJpYXQiOjE3OTg1NDE4NTYsInN1Ym1vZHMiOnsiUFNBX0lPVCI6eyJlYXJfYXBwcmFpc2FsX3BvbGljeV9pZHMiOlsicG9saWN5OlBTQV9JT1QiXSwiZWFyX2F0dGVzdGVyX2NsYWltcyI6eyJlYXQtcHJvZmlsZSI6Imh0dHA6Ly9hcm0uY29tL3BzYS8yLjAuMCIsInBzYS1ib290LXNlZWQiOiIzcTIrNzk2dHZ1L2VyYjd2M3EyKzc5NnR2dS9lcmI3djNxMis3OTZ0dnU4PSIsInBzYS1jbGllbnQtaWQiOjEsInBzYS1pbXBsZW1lbnRhdGlvbi1pZCI6IllXTnRaUzFwYlhCc1pXMWxiblJoZEdsdmJpMXBaQzB3TURBd01EQXdNREU9IiwicHNhLWluc3RhbmNlLWlkIjoiQWM3cnJudUpKNk1pZmxNRHoxNFBIM3MwdTFRcTF5VUt3RC04M2pic0x4VUkiLCJwc2Etbm9uY2UiOiJRVXA4RjBGQnM5RHBvZEtLOHhVZzhOUWltZjZzUUFmZTJKMW9ybXpaTHhrIiwicHNhLXNlY3VyaXR5LWxpZmVjeWNsZSI6MTIyODgsInBzYS1zb2Z0d2FyZS1jb21wb25lbnRzIjpbeyJtZWFzdXJlbWVudC10eXBlIjoiQkwiLCJtZWFzdXJlbWVudC12YWx1ZSI6ImgwS1B4U0tBUFRFR1hudk9QUEEvNUhVSlpqSGw0SHU5ZWcvZVlNVFBKY2M9Iiwic2lnbmVyLWlkIjoickxzUngrVGFJWElGVWp6a3pob2tXdUdpT2E0OGEvMmVlSEgzNWRpNjZHcz0iLCJ2ZXJzaW9uIjoiMi4xLjAifSx7Im1lYXN1cmVtZW50LXR5cGUiOiJQUm9UIiwibWVhc3VyZW1lbnQtdmFsdWUiOiJBbU9DbVltMi9aVlBjcnF2TDhaTHd1THdIV2t0VGVjcGh1cUFqMjZaZ1Q4PSIsInNpZ25lci1pZCI6InJMc1J4K1RhSVhJRlVqemt6aG9rV3VHaU9hNDhhLzJlZUhIMzVkaTY2R3M9IiwidmVyc2lvbiI6IjEuMy41In0seyJtZWFzdXJlbWVudC10eXBlIjoiQVJvVCIsIm1lYXN1cmVtZW50LXZhbHVlIjoibzZYbkZmRE1WMHB6dy9tK3UydkNUekwvMWJaN09ISkV3c2tKMm5lYUZIZz0iLCJzaWduZXItaWQiOiJyTHNSeCtUYUlYSUZVanpremhva1d1R2lPYTQ4YS8yZWVISDM1ZGk2NkdzPSIsInZlcnNpb24iOiIwLjEuNCJ9XSwicHNhLXZlcmlmaWNhdGlvbi1zZXJ2aWNlLWluZGljYXRvciI6Imh0dHBzOi8vcHNhLXZlcmlmaWVyLm9yZyJ9LCJlYXJfc3RhdHVzIjoiYWZmaXJtaW5nIiwiZWFyX3RydXN0d29ydGhpbmVzc192ZWN0b3IiOnsiaW5zdGFuY2UtaWRlbnRpdHkiOjIsImV4ZWN1dGFibGVzIjoyLCJoYXJkd2FyZSI6MiwicnVudGltZS1vcGFxdWUiOjIsInN0b3JhZ2Utb3BhcXVlIjoyfX19fQ.4K-fUHvovmnd-NyQ4-sGlga2EfYOlqOGeXTC0FlKJEDHFoh7SkBUy2vgshEzgnWP0uzMpt7IYxiaMsHkmqcQUw
 ```
 
 The attestation result can be processed by a dedicated command line tool called
@@ -722,7 +654,7 @@ https://github.com/veraison/ear/tree/main/arc
 First, install the tool with the following command:
 
 ```sh
-go install github.com/veraison/ear/arc@latest
+go install github.com/veraison/ear/arc@main
 ```
 
 To obtain the public key for verifying the attestation result fetch it from
@@ -748,7 +680,7 @@ The result may be something like this:
 
 Store the public key from the structure above in a separate file and verify the
 attestation result using `arc` using the following command. We assume that the
-attestation result is stored in `ar.txt`.
+attestation result is stored in `ar.jwt`.
 
 ```sh
 arc verify --pkey $WORK_DIR/verif-pub.json --verbose --alg ES256 $WORK_DIR/ar.jwt
@@ -757,37 +689,29 @@ arc verify --pkey $WORK_DIR/verif-pub.json --verbose --alg ES256 $WORK_DIR/ar.jw
 The result is then shown as follows:
 
 ```
->> "ar.txt" signature successfully verified using "public_key.json"
+>> "ar.jwt" signature successfully verified using "verif-pub.json" key
 [claims-set]
 {
-    "ear.verifier-id": {
-        "build": "N/A",
-        "developer": "Veraison Project"
+    "ear_status": "affirming",
+    "ear_verifier_id": {
+        "developer": "Veraison Project",
+        "build": "0.0.0-unknown"
     },
-    "eat_nonce": "FeiBL0Ys0yvXiBbAFMs1OHDXXtw08RGq_SESJdSaXPsKk2A8_AruL45Z8QqukT8o",
-    "eat_profile": "tag:github.com,2023:veraison/ear",
-    "iat": 1706023979,
+    "eat_nonce": "QUp8F0FBs9DpodKK8xUg8NQimf6sQAfe2J1ormzZLxk",
+    "eat_profile": "tag:ietf.org,2026:rats/ear#04",
+    "iat": 1798541856,
     "submods": {
         "PSA_IOT": {
-            "ear.appraisal-policy-id": "policy:PSA_IOT",
-            "ear.status": "affirming",
-            "ear.trustworthiness-vector": {
-                "configuration": 0,
-                "executables": 2,
-                "file-system": 0,
-                "hardware": 2,
-                "instance-identity": 2,
-                "runtime-opaque": 2,
-                "sourced-data": 0,
-                "storage-opaque": 2
-            },
-            "ear.veraison.annotated-evidence": {
+            "ear_appraisal_policy_ids": [
+                "policy:PSA_IOT"
+            ],
+            "ear_attester_claims": {
                 "eat-profile": "http://arm.com/psa/2.0.0",
                 "psa-boot-seed": "3q2+796tvu/erb7v3q2+796tvu/erb7v3q2+796tvu8=",
                 "psa-client-id": 1,
                 "psa-implementation-id": "YWNtZS1pbXBsZW1lbnRhdGlvbi1pZC0wMDAwMDAwMDE=",
-                "psa-instance-id": "Ac7rrnuJJ6MiflMDz14PH3s0u1Qq1yUKwD+83jbsLxUI",
-                "psa-nonce": "FeiBL0Ys0yvXiBbAFMs1OHDXXtw08RGq/SESJdSaXPsKk2A8/AruL45Z8QqukT8o",
+                "psa-instance-id": "Ac7rrnuJJ6MiflMDz14PH3s0u1Qq1yUKwD-83jbsLxUI",
+                "psa-nonce": "QUp8F0FBs9DpodKK8xUg8NQimf6sQAfe2J1ormzZLxk",
                 "psa-security-lifecycle": 12288,
                 "psa-software-components": [
                     {
@@ -810,6 +734,14 @@ The result is then shown as follows:
                     }
                 ],
                 "psa-verification-service-indicator": "https://psa-verifier.org"
+            },
+            "ear_status": "affirming",
+            "ear_trustworthiness_vector": {
+                "instance-identity": 2,
+                "executables": 2,
+                "hardware": 2,
+                "runtime-opaque": 2,
+                "storage-opaque": 2
             }
         }
     }
@@ -844,34 +776,26 @@ The header is followed by this payload:
 
 ```json
 {
-    "ear.verifier-id": {
-        "build": "N/A",
-        "developer": "Veraison Project"
+    "ear_status": "affirming",
+    "ear_verifier_id": {
+        "developer": "Veraison Project",
+        "build": "0.0.0-unknown"
     },
-    "eat_nonce": "FeiBL0Ys0yvXiBbAFMs1OHDXXtw08RGq_SESJdSaXPsKk2A8_AruL45Z8QqukT8o",
-    "eat_profile": "tag:github.com,2023:veraison/ear",
-    "iat": 1706023979,
+    "eat_nonce": "QUp8F0FBs9DpodKK8xUg8NQimf6sQAfe2J1ormzZLxk",
+    "eat_profile": "tag:ietf.org,2026:rats/ear#04",
+    "iat": 1798541856,
     "submods": {
         "PSA_IOT": {
-            "ear.appraisal-policy-id": "policy:PSA_IOT",
-            "ear.status": "affirming",
-            "ear.trustworthiness-vector": {
-                "configuration": 0,
-                "executables": 2,
-                "file-system": 0,
-                "hardware": 2,
-                "instance-identity": 2,
-                "runtime-opaque": 2,
-                "sourced-data": 0,
-                "storage-opaque": 2
-            },
-            "ear.veraison.annotated-evidence": {
+            "ear_appraisal_policy_ids": [
+                "policy:PSA_IOT"
+            ],
+            "ear_attester_claims": {
                 "eat-profile": "http://arm.com/psa/2.0.0",
                 "psa-boot-seed": "3q2+796tvu/erb7v3q2+796tvu/erb7v3q2+796tvu8=",
                 "psa-client-id": 1,
                 "psa-implementation-id": "YWNtZS1pbXBsZW1lbnRhdGlvbi1pZC0wMDAwMDAwMDE=",
-                "psa-instance-id": "Ac7rrnuJJ6MiflMDz14PH3s0u1Qq1yUKwD+83jbsLxUI",
-                "psa-nonce": "FeiBL0Ys0yvXiBbAFMs1OHDXXtw08RGq/SESJdSaXPsKk2A8/AruL45Z8QqukT8o",
+                "psa-instance-id": "Ac7rrnuJJ6MiflMDz14PH3s0u1Qq1yUKwD-83jbsLxUI",
+                "psa-nonce": "QUp8F0FBs9DpodKK8xUg8NQimf6sQAfe2J1ormzZLxk",
                 "psa-security-lifecycle": 12288,
                 "psa-software-components": [
                     {
@@ -894,6 +818,14 @@ The header is followed by this payload:
                     }
                 ],
                 "psa-verification-service-indicator": "https://psa-verifier.org"
+            },
+            "ear_status": "affirming",
+            "ear_trustworthiness_vector": {
+                "instance-identity": 2,
+                "executables": 2,
+                "hardware": 2,
+                "runtime-opaque": 2,
+                "storage-opaque": 2
             }
         }
     }
@@ -903,7 +835,7 @@ The header is followed by this payload:
 The claims contained in this Attestation Result are described in
 https://datatracker.ietf.org/doc/draft-fv-rats-ear/. The trustworthiness vector
 shows the processing of the evaluation result. The overall appraisal status for
-the attester is found in the `ear.status` field. The values for these claims
+the attester is found in the `ear_status` field. The values for these claims
 are re-used from another specification, namely from AR4SI (see
 https://datatracker.ietf.org/doc/draft-ietf-rats-ar4si/).
 
@@ -918,9 +850,9 @@ evcli psa verify-as attester \
 ```
 
 The content of
-`$VERASON_SRC/end-to-end/input/psa-claims-profile-2-without-nonce-without-nonce.json`
+`$VERAISON_SRC/end-to-end/input/psa-claims-profile-2-without-nonce.json`
 corresponds to the content of the previously used file
-`$VERASON_SRC/end-to-end/input/src/psa-evidence.json` but with the nonce claim
+`$VERAISON_SRC/end-to-end/input/src/psa-evidence.json` but with the nonce claim
 omitted.
 
 If successful, this protocol interaction will produce an attestation result as a JWT.

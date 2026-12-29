@@ -70,6 +70,10 @@ As a relying party:
 ./end-to-end-docker verify rp
 ```
 
+> **Note**: deployments may reject this with `403 Forbidden` unless
+> `allow-client-nonce` is enabled, for example by creating the deployment with
+> `ALLOW_CLIENT_NONCE=true make -C .. native-deploy`.
+
 As an attester:
 
 ```sh
