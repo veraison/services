@@ -16,7 +16,7 @@ fi
 
 mkdir -p $TEMP_DIR
 
-for scheme in psa cca cca-realm; do
+for scheme in psa cca; do
     cocli comid create --template ${SCRIPT_DIR}/comid-${scheme}-ta.json \
                        --template ${SCRIPT_DIR}/comid-${scheme}-refval.json \
                        --output-dir $TEMP_DIR
@@ -25,6 +25,12 @@ for scheme in psa cca cca-realm; do
                        --comid ${TEMP_DIR}/comid-${scheme}-ta.cbor \
                        --output ${SCRIPT_DIR}/../${scheme}-endorsements.cbor
 done
+
+cocli comid create --template ${SCRIPT_DIR}/comid-cca-realm-refval.json \
+                   --output-dir $TEMP_DIR
+cocli corim create --template ${SCRIPT_DIR}/corim-cca-realm.json \
+                   --comid ${TEMP_DIR}/comid-cca-realm-refval.cbor \
+                   --output ${SCRIPT_DIR}/../cca-realm-endorsements.cbor
 
 evcli psa create --claims ${SCRIPT_DIR}/psa-evidence.json \
 	    --key ${SCRIPT_DIR}/../ec256.json \
