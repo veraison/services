@@ -9,8 +9,8 @@ permissions:
   attestations: write
   contents: read
 jobs:
-  package:
-    name: Createa Debian package
+  deb:
+    name: Create a Debian package
     runs-on: ubuntu-latest
     env:
       GO111MODULE: on
@@ -49,3 +49,37 @@ jobs:
         uses: actions/attest-build-provenance@v4
         with:
           subject-path: /tmp/veraison-package/*deb
+  rpm:
+    name: Create an RPM package
+    runs-on: ubuntu-latest
+    container: oraclelinux:9
+    steps:
+      - name: Install packaging tools
+        run: |
+          dnf install -y dnf-plugins-core gcc git make rpm-build rpmdevtools
+          dnf config-manager --enable ol9_codeready_builder
+          dnf config-manager --add-repo \
+            https://developer.download.nvidia.com/compute/cuda/repos/rhel9/x86_64/cuda-rhel9.repo
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-tags: true
+          fetch-depth: 0
+      - name: Install build dependencies
+        run: dnf builddep -y --spec deployments/rpm/veraison-services.spec.template
+      - name: create rpm
+        run: |
+          # The checkout is not owned by the user of the container
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          make -C deployments/rpm rpm
+          mkdir /tmp/veraison-package
+          cp ~/rpmbuild/RPMS/*/*.rpm /tmp/veraison-package
+      - name: upload rpm
+        uses: actions/upload-artifact@v7
+        with:
+          name: Veraison services RPM package
+          path: /tmp/veraison-package/*.rpm
+      - name: attest rpm
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: /tmp/veraison-package/*.rpm
