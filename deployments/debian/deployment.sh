@@ -21,7 +21,7 @@ function bootstrap() {
 
 			case $distrib_id in
 			arch) sudo pacman -Syy dpkg ;;
-			ubuntu) ;;
+			ubuntu) "${_repo_root}/.github/actions/install-nvat-dev/install.sh" ;;
 			*)
 				echo -e "$_error: Boostrapping is currently only supported for Arch and Ubuntu."
 				exit
@@ -45,6 +45,7 @@ function bootstrap() {
 function create_deb() {
 	_check_installed dpkg
 	_check_installed envsubst
+	_check_nvat
 
 	local work_dir=${1:-/tmp}
 	# GOARCH is used as the ARCH when building cross platform
@@ -115,6 +116,14 @@ function help() {
 	set -e
 
 	echo "$usage"
+}
+
+# The NVIDIA scheme plugin is only built when the NVAT headers are present.
+function _check_nvat() {
+	if ! "${_repo_root}/scripts/check-nvat.sh" > /dev/null; then
+		echo -e "$_error: the NVIDIA Attestation SDK headers (libnvat-dev) must be installed to build the package."
+		exit 1
+	fi
 }
 
 function _check_installed() {

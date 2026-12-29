@@ -19,6 +19,14 @@ your own (first check that it is not the package manager for the system, then
 search the system's standard packages; if all else fails -- duckduckgo/brave is
 your friend).
 
+Creating the package requires the NVIDIA Attestation SDK to be installed, or its
+`nvat.h` header to be available. See NVIDIA's [installation
+guide](https://docs.nvidia.com/attestation/nv-attestation-sdk-cpp/latest/sdk-c/introduction.html).
+
+The SDK is optional when installing the package. The NVIDIA scheme is disabled by
+default unless it is configured, and only then requires the SDK's library
+(`libnvat`).
+
 ## Building the package
 
 The location where the package will be built is specified with `PACKAGE_DEST`

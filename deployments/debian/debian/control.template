@@ -3,5 +3,6 @@ Version: ${_VERAISON_VERSION}
 Maintainer: Veraison Project <veraison-project@confidentialcomputing.io>
 Architecture: ${_VERAISON_ARCH}
 Depends: sqlite3, jose, openssl
+Recommends: libnvat
 Homepage: https://github.com/veraison
 Description: Attestation verification services
