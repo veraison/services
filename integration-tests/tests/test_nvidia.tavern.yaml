@@ -1,0 +1,58 @@
+test_name: nvidia
+
+# The good cases need access to rim.attestation.nvidia.com and
+# ocsp.ndis.nvidia.com from the VTS container.
+marks:
+  - parametrize:
+      key:
+        - evidence
+        - expected
+        - nonce
+      vals:
+        - [good, good, signed]
+        - [blackwell-gb202, good, signed]
+        - [hopper-550, good, signed]
+        - [hopper-580, good, signed]
+        - [badsig, badsig, signed]
+        # nonce32 is not the nonce signed by the GPU
+        - [good, freshness-fail, nonce32]
+
+includes:
+  - !include common.yaml
+
+stages:
+  - name: create session
+    request:
+      method: POST
+      url: https://{verification-service}/challenge-response/v1/newSession?nonce={nonce-value}
+    response:
+      status_code: 201
+      save:
+        headers:
+          session: Location
+
+  - name: submit evidence
+    request:
+      method: POST
+      url: https://{verification-service}/challenge-response/v1/{session}
+      headers:
+        content-type: '{evidence-content-type}' # set via hook
+      file_body: __generated__/evidence/nvidia.{evidence}.json
+    response:
+      status_code: 200
+      verify_response_with:
+        - function: checkers:save_result
+          extra_kwargs:
+            scheme: nvidia
+            evidence: '{evidence}.{expected}'
+        - function: checkers:compare_to_expected_result
+          extra_kwargs:
+            expected: data/results/nvidia.{expected}.json
+            verifier_key: data/keys/verifier.jwk
+
+  - name: delete session
+    request:
+      method: DELETE
+      url: https://{verification-service}/challenge-response/v1/{session}
+    response:
+      status_code: 204

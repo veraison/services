@@ -1,0 +1,21 @@
+{
+  "NVIDIA": {
+    "ear_status": "incomplete",
+    "ear_trustworthiness_vector": {
+      "configuration": 1,
+      "executables": 1,
+      "file-system": 1,
+      "hardware": 1,
+      "instance-identity": 1,
+      "runtime-opaque": 1,
+      "sourced-data": 1,
+      "storage-opaque": 1
+    },
+    "ear_appraisal_policy_ids": [
+      "policy:NVIDIA"
+    ],
+    "ear_verifier_claims": {
+      "problem": "claim appraisal failed: bad evidence: failed to verify NVIDIA GPU evidence: evidence appraisal failed with NVAT status: 508 (GPU error)"
+    }
+  }
+}

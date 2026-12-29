@@ -1,0 +1,12 @@
+{
+  "NVIDIA": {
+    "ear_status": "affirming",
+    "ear_trustworthiness_vector": {
+      "hardware": 2,
+      "runtime-opaque": 2
+    },
+    "ear_appraisal_policy_ids": [
+      "policy:NVIDIA"
+    ]
+  }
+}

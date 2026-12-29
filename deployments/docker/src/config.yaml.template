@@ -48,6 +48,11 @@ plugin:
   dirs:
     - ./plugins/scheme/
     - ./plugins/store/
+scheme:
+  # Use the local verification mode for NVIDIA scheme.
+  # Production deployments likely require an agreement with NVIDIA and a service_token.
+  nvidia:
+    verifier_mode: local
 policy:
   store:
     backend: sql
