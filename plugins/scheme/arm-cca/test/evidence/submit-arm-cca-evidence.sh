@@ -8,7 +8,7 @@ echo "session: $session_path"
 
 set +e
 echo "----> post"
-curl -k -X POST -D - -H 'content-type: application/eat-collection; profile="https://arm.com/CCA-SSD/1.0.0"' --data-binary @cca-good.cbor http://localhost:8443/challenge-response/v1/"$session_path"
+curl -k -X POST -D - -H 'content-type: application/eat-collection; profile="http://arm.com/CCA-SSD/1.0.0"' --data-binary @cca-good.cbor https://localhost:8443/challenge-response/v1/"$session_path"
 echo ""
 echo ""
 set -e

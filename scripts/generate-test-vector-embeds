@@ -149,7 +149,7 @@ def main():
     try:
         write_preamble(wfh, args.package)
 
-        for i, path in enumerate(args.paths):
+        for i, path in enumerate(sorted(args.paths)):
             logger.info(f'processing {path}...')
             if not os.path.isfile(path):
                 raise ValueError(f'not a file: {path}')

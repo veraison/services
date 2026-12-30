@@ -5,14 +5,8 @@
 *.so
 *.dylib
 *.bkp
-protogen
 
 cmd/bin
-cmd/vts-service/vts-service
-cmd/provisioning-service/provisioning-service
-cmd/verification-service/verification-service
-cmd/management-service/management-service
-cmd/coserv-service/coserv-service
 
 plugins/bin
 plugins/scheme/tpm-enacttrust/test/cmd/gen-token/gen-token

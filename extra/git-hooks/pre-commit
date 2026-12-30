@@ -2,32 +2,12 @@
 # Copyright 2022-2026 Contributors to the Veraison project.
 # SPDX-License-Identifier: Apache-2.0
 
-IGNORE=(
-    # attestaton_format.proto only defines an ENUM, and so protoc generates
-    # only a .pb.go for it.
-    "proto/attestation_format.pb.json.go"
-)
+proto_files=$(git diff-index --cached --name-only --diff-filter=d HEAD | grep -e "\.proto$")
 
-
-check_genfiles_out_of_date() {
-    for proto_file in $(git diff-index --cached --name-only HEAD | grep -e "\.proto$"); do
-        gofile="${proto_file%.*}.pb.go"
-        gojsonfile="${proto_file%.*}.pb.json.go"
-        if [[ ! "${IGNORE[*]}" =~ "$gofile" ]]; then
-            if [[ ! -f $gofile || $gofile -ot $proto_file ]]; then
-                echo $(dirname $gofile)
-            fi
-        fi
-        if [[ ! "${IGNORE[*]}" =~ "$gojsonfile" ]]; then
-            if [[ ! -f $gojsonfile || $gojsonfile -ot $prot_file ]]; then
-                echo $(dirname $gojsonfile)
-            fi
-        fi
+if [[ -n $proto_files ]]; then
+    echo "Updating protobuf-generated files and adding them to commit."
+    make protogen || exit 1
+    for proto_file in $proto_files; do
+        git add "${proto_file%.proto}"*.pb.go
     done
-}
-
-for d in $(echo $(check_genfiles_out_of_date) | tr ' ' '\n' | sort -u); do
-    echo "Updating protobuf-generated files in '$d' and adding them to commit."
-    make -C $d protogen
-    git add $d/*.pb.json.go $d/*.pb.go
-done
+fi

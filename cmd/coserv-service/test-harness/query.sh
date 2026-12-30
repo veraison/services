@@ -68,5 +68,5 @@ fi
 
 curl https://${HOST}:11443/endorsement-distribution/v1/coserv/$q -s \
   --insecure \
-  --header "Accept: application/coserv+${FMT}; profile=\"tag:arm.com,2023:cca_platform#1.0.0\"" \
+  --header "Accept: application/coserv+${FMT}; profile=\"tag:arm.com,2025:cca_platform#1.0.0\"" \
   | cbor-edn cbor2diag
