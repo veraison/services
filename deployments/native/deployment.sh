@@ -491,9 +491,9 @@ function _gen_certs() {
 		_f="-f"
 	fi
 
-	export VERAISON_CERTS_DIR=${DEPLOYMENT_CERTS_DIR}
-	export VERAISON_SIGNING_DIR=${DEPLOYMENT_SIGNING_DIR}
-        ${SRC_BIN_DIR}/veraison $_f gen-service-certs $template \
+	VERAISON_CERTS_DIR=${DEPLOYMENT_CERTS_DIR} \
+	VERAISON_SIGNING_DIR=${DEPLOYMENT_SIGNING_DIR} \
+	${SRC_BIN_DIR}/veraison $_f gen-service-certs $template \
 		$root_cert_path $root_key_path
 }
 
@@ -508,8 +508,8 @@ function _gen_signing_keys() {
 		_f="-f"
 	fi
 
-	export VERAISON_CERTS_DIR=${DEPLOYMENT_CERTS_DIR}
-	export VERAISON_SIGNING_DIR=${DEPLOYMENT_SIGNING_DIR}
+	VERAISON_CERTS_DIR=${DEPLOYMENT_CERTS_DIR} \
+	VERAISON_SIGNING_DIR=${DEPLOYMENT_SIGNING_DIR} \
 	${SRC_BIN_DIR}/veraison $_f gen-signing-keys
 }
 

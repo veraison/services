@@ -19,6 +19,20 @@ your own (first check that it is not the package manager for the system, then
 search the system's standard packages; if all else fails -- duckduckgo/brave is
 your friend).
 
+Creating the package requires the NVIDIA Attestation SDK to be installed, or its
+`nvat.h` header to be available. See NVIDIA's [installation
+guide](https://docs.nvidia.com/attestation/nv-attestation-sdk-cpp/latest/sdk-c/introduction.html).
+
+The SDK is optional when installing the package. The NVIDIA scheme is disabled by
+default unless it is configured, and only then requires the SDK's library
+(`libnvat`).
+
+## Certificates and signing keys
+
+Veraison generates a root CA, service certificates and signing keys on
+installation under `/opt/veraison/certs` and `/opt/veraison/signing`, unless they
+already exist. You can use them directly or replace them with your own.
+
 ## Building the package
 
 The location where the package will be built is specified with `PACKAGE_DEST`
@@ -32,8 +46,7 @@ cd services/deployments/debian
 make deb
 ```
 
-This will create
-`${PACKAGE_DEST}/veraison_deb_package/veraison_VERSION_ARCH.deb`, where `VERSION`
+This will create `${PACKAGE_DEST}/veraison_VERSION_ARCH.deb`, where `VERSION`
 is the Veraison version as reported by the
 [`get-veraison-version`](../../scripts/get-veraison-version) script, and `ARCH` is
 the architecture of your system as reported by `dpkg --print-architecture`.

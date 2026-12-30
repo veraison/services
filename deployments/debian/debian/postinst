@@ -12,11 +12,20 @@ if [ "$1" = "configure" ]; then
 		echo "Group $VERAISON_GROUP already exists."
 	fi
 
-	if [ ! "$(getent passwd setrofim)" ]; then
+	if [ ! "$(getent passwd "$VERAISON_USER")" ]; then
 		useradd --system --gid "$VERAISON_GROUP" --no-create-home \
 			--shell /bin/false "$VERAISON_USER"
 	else
 		echo "User $VERAISON_USER already exists."
+	fi
+
+	if [ ! -f /opt/veraison/certs/rootCA.crt ]; then
+		/opt/veraison/bin/veraison -f gen-service-certs \
+			"localhost,@@-service,$(hostname -f || hostname)" || exit 1
+	fi
+
+	if [ ! -f /opt/veraison/signing/skey.jwk ]; then
+		/opt/veraison/bin/veraison -f gen-signing-keys || exit 1
 	fi
 
 	chown -R "$VERAISON_USER":"$VERAISON_GROUP" /opt/veraison/logs
@@ -25,6 +34,7 @@ if [ "$1" = "configure" ]; then
 	chown -R "$VERAISON_USER":"$VERAISON_GROUP" /opt/veraison/stores
 
 	chmod 0500 /opt/veraison/certs/*.key
+	chmod 0400 /opt/veraison/signing/*.jwk
 
 	/opt/veraison/bin/veraison -s start-services
 fi

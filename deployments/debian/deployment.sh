@@ -21,7 +21,7 @@ function bootstrap() {
 
 			case $distrib_id in
 			arch) sudo pacman -Syy dpkg ;;
-			ubuntu) ;;
+			ubuntu) "${_repo_root}/.github/actions/install-nvat-dev/install.sh" ;;
 			*)
 				echo -e "$_error: Boostrapping is currently only supported for Arch and Ubuntu."
 				exit
@@ -45,9 +45,11 @@ function bootstrap() {
 function create_deb() {
 	_check_installed dpkg
 	_check_installed envsubst
+	_check_nvat
 
 	local work_dir=${1:-/tmp}
-	local arch; arch="$(dpkg --print-architecture)"
+	# GOARCH is used as the ARCH when building cross platform
+	local arch; arch="${GOARCH:-$(dpkg --print-architecture)}"
 	local pkg_dir=${work_dir}/veraison_${_version}_${arch}
 
 	set -a
@@ -60,16 +62,21 @@ function create_deb() {
 	export PROVISIONING_HOST=$VERAISON_HOST
 	export VERIFICATION_HOST=$VERAISON_HOST
 	export MANAGEMENT_HOST=$VERAISON_HOST
+	export COSERV_HOST=$VERAISON_HOST
 
 	export GOOS=linux
 
 	rm -rf "${pkg_dir}"
 	"${_repo_root}/deployments/native/deployment.sh" -S quick-init-all
 
+	# Every installation must have its own keys, postinst generates them.
+	rm -f "${pkg_dir}${VERAISON_ROOT}"/{certs,signing}/*
+
 	mkdir -p "${pkg_dir}/DEBIAN"
-	cp "${_deb_src}"/{postinst,prerm} "${pkg_dir}/DEBIAN/"
-	chmod 0775 "${pkg_dir}"/DEBIAN/{postinst,prerm}
+	cp "${_deb_src}"/{postinst,prerm,postrm} "${pkg_dir}/DEBIAN/"
+	chmod 0775 "${pkg_dir}"/DEBIAN/{postinst,prerm,postrm}
 	export _VERAISON_VERSION=${_version}
+	export _VERAISON_ARCH=${arch}
 	envsubst < "${_deb_src}/control.template" > "${pkg_dir}/DEBIAN/control"
 
 	dpkg --build "${pkg_dir}"
@@ -112,6 +119,14 @@ function help() {
 	set -e
 
 	echo "$usage"
+}
+
+# The NVIDIA scheme plugin is only built when the NVAT headers are present.
+function _check_nvat() {
+	if ! "${_repo_root}/scripts/check-nvat.sh" > /dev/null; then
+		echo -e "$_error: the NVIDIA Attestation SDK headers (libnvat-dev) must be installed to build the package."
+		exit 1
+	fi
 }
 
 function _check_installed() {

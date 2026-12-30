@@ -1,0 +1,7 @@
+#!/bin/sh
+# Copyright 2026 Contributors to the Veraison project.
+# SPDX-License-Identifier: Apache-2.0
+
+if [ "$1" = "purge" ]; then
+	rm -rf /opt/veraison/certs /opt/veraison/signing
+fi

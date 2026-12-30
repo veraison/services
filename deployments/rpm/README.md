@@ -13,8 +13,22 @@ install all dependencies to build an rpm, run
 
 ```sh
 git clone https://github.com/veraison/services.git
-sudo dnf builddep deployments/rpm/veraison.spec.template
+sudo dnf builddep --spec deployments/rpm/veraison-services.spec.template
 ```
+
+Creating the package requires the NVIDIA Attestation SDK to be installed. See
+NVIDIA's [installation
+guide](https://docs.nvidia.com/attestation/nv-attestation-sdk-cpp/latest/sdk-c/introduction.html).
+To enable NVIDIA's repository for `libnvat-devel`, e.g. for RHEL 9 on x86_64:
+
+```sh
+sudo dnf config-manager --add-repo \
+    https://developer.download.nvidia.com/compute/cuda/repos/rhel9/x86_64/cuda-rhel9.repo
+```
+
+The SDK is optional when installing the package. The NVIDIA scheme is disabled by
+default unless it is configured, and only then requires the SDK's library
+(`libnvat`).
 
 ## Building the package
 
